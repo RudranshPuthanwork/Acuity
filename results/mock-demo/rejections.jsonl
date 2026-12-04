@@ -1,0 +1,10 @@
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.58px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "b7a0853d8153d181"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.26px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "8b747c2efdaf3ce0"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.58px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "83735503556fbe1f"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.45px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "31ef2ff43de7f38c"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.45px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "6dbb87cedf664ef0"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.45px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 7, "label_every": 0, "needle_gap": 0}, "task_id": "b09a74be57f3245f"}
+{"capability": "gauge", "details": {"legibility": "tick spacing 2.83px < 3px floor"}, "failed": ["legibility"], "knobs": {"divisions": 6, "label_every": 0, "needle_gap": 0}, "task_id": "cfee3e8c5de3313e"}
+{"capability": "gauge", "details": {"needs_image": "blind answer={\"answer\": 10}"}, "failed": ["needs_image"], "knobs": {"divisions": 2, "label_every": 0, "needle_gap": 0}, "task_id": "6e1a21c9564355e8"}
+{"capability": "gauge", "details": {"needs_image": "blind answer={\"answer\": 12}"}, "failed": ["needs_image"], "knobs": {"divisions": 1, "label_every": 0, "needle_gap": 5}, "task_id": "1c7d58769ab2d97c"}
+{"capability": "counting", "details": {"needs_image": "blind answer={\"answer\": 12}"}, "failed": ["needs_image"], "knobs": {"count": 3, "item_size": 1, "overlap": 0, "similarity": 1}, "task_id": "2ae32a8e834544ea"}

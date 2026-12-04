@@ -1,0 +1,159 @@
+{
+ "caught": 12,
+ "controls_accept_rate": {
+  "counting": 1.0,
+  "gauge": 1.0
+ },
+ "mutants": [
+  {
+   "bug": "answer() adds one minor step",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "gauge_answer_off_by_one_tick",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "renderer draws the needle one tick late",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "gauge_needle_drawn_at_wrong_tick",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "scale labels shifted by one major step",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "gauge_labels_shifted",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "600 divisions: ticks under the 3 px floor",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "legibility",
+   "gates_fired": {
+    "legibility": 8,
+    "needs_image": 1
+   },
+   "mutant": "gauge_ticks_too_dense",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "needle drawn half-way between two ticks",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "unambiguous",
+   "gates_fired": {
+    "rederive": 4,
+    "unambiguous": 8
+   },
+   "mutant": "gauge_needle_between_ticks",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "question text contains the answer",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "needs_image",
+   "gates_fired": {
+    "needs_image": 8
+   },
+   "mutant": "gauge_answer_leaked_in_question",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "dark themes draw the needle one tick off",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "look_invariant",
+   "gates_fired": {
+    "look_invariant": 8,
+    "rederive": 6
+   },
+   "mutant": "gauge_theme_leaks_into_layout",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "generator ignores the seed: every task identical",
+   "capability": "gauge",
+   "caught": true,
+   "expected_gate": "not_duplicate",
+   "gates_fired": {
+    "not_duplicate": 7
+   },
+   "mutant": "gauge_seed_ignored",
+   "n": 8,
+   "rejected": 7
+  },
+  {
+   "bug": "answer() returns count + 1",
+   "capability": "counting",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "counting_answer_off_by_one",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "an invisible target is still counted",
+   "capability": "counting",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "counting_hidden_target_counted",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "look-alikes painted in the target colour",
+   "capability": "counting",
+   "caught": true,
+   "expected_gate": "legibility",
+   "gates_fired": {
+    "legibility": 8,
+    "rederive": 8
+   },
+   "mutant": "counting_lookalike_same_colour",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "a target is covered by another item",
+   "capability": "counting",
+   "caught": true,
+   "expected_gate": "legibility",
+   "gates_fired": {
+    "legibility": 8,
+    "rederive": 8
+   },
+   "mutant": "counting_target_fully_occluded",
+   "n": 8,
+   "rejected": 8
+  }
+ ],
+ "total": 12
+}

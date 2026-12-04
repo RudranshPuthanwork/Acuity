@@ -1,0 +1,143 @@
+"""acuity CLI.
+
+  acuity run --seed 2026 --models mock-frontier,mock-small        # offline, no keys
+  acuity run --seed 2026 --models gemini-flash,gemini-flash-lite,gemma-4
+  acuity mutate                                                    # mutation test of the gates
+  acuity report --out results/run                                  # rebuild the HTML report
+  acuity reproduce --out results/run                               # replay from cache, compare hashes
+  acuity sample --capability gauge --knob divisions --level 5      # render one task to look at
+  acuity models --check                                            # verify model ids / keys
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import shutil
+import sys
+from pathlib import Path
+
+
+def _load_env() -> None:
+    p = Path(".env")
+    if p.exists():
+        for line in p.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+
+def main(argv: list[str] | None = None) -> int:
+    _load_env()
+    ap = argparse.ArgumentParser(prog="acuity")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("run", help="generate, validate, evaluate with staircases, report")
+    r.add_argument("--seed", type=int, default=2026)
+    r.add_argument("--models", default="mock-frontier,mock-small")
+    r.add_argument("--capabilities", default="gauge,counting")
+    r.add_argument("--trials", type=int, default=30, help="max trials per staircase")
+    r.add_argument("--reversals", type=int, default=8)
+    r.add_argument("--blind", default=None, help="text-only model for the needs_image gate")
+    r.add_argument("--out", default="results/run")
+
+    m = sub.add_parser("mutate", help="inject bugs into generators and show the gates catch them")
+    m.add_argument("--n", type=int, default=8)
+    m.add_argument("--out", default="results/mutation")
+
+    rp = sub.add_parser("report")
+    rp.add_argument("--out", default="results/run")
+
+    rr = sub.add_parser("reproduce", help="rerun from cache with no keys and compare output hashes")
+    rr.add_argument("--out", default="results/run")
+
+    s = sub.add_parser("sample", help="render one task (for eyeballing)")
+    s.add_argument("--capability", default="gauge")
+    s.add_argument("--knob", default=None)
+    s.add_argument("--level", type=int, default=0)
+    s.add_argument("--seed", type=int, default=1)
+    s.add_argument("--theme", default="light")
+    s.add_argument("--png", default="sample.png")
+
+    mo = sub.add_parser("models", help="list models and check keys / ids")
+    mo.add_argument("--check", action="store_true")
+
+    a = ap.parse_args(argv)
+
+    if a.cmd == "run":
+        from acuity.report import build_report
+        from acuity.runner import run
+
+        info = run(a.models.split(","), a.capabilities.split(","), a.seed, Path(a.out), a.trials, a.reversals,
+                   a.blind)
+        print(json.dumps(info, indent=1))
+        print("report:", build_report(Path(a.out)))
+    elif a.cmd == "mutate":
+        from acuity.mutation import run_mutation
+
+        rep = run_mutation(Path(a.out), n=a.n)
+        print(f"{rep['caught']}/{rep['total']} mutants caught")
+        return 0 if rep["caught"] == rep["total"] else 1
+    elif a.cmd == "report":
+        from acuity.report import build_report
+
+        print(build_report(Path(a.out)))
+    elif a.cmd == "reproduce":
+        from acuity.runner import compare_manifests, run
+
+        out = Path(a.out)
+        info = json.loads((out / "run.json").read_text())
+        os.environ["ACUITY_REPLAY"] = "1"
+        tmp = out.parent / (out.name + "_replay")
+        run(info["models"], info["capabilities"], info["seed"], tmp, info["max_trials"], info["reversals"],
+            info["blind_model"], log=lambda *_: None)
+        diffs = compare_manifests(out / "manifest.json", tmp / "manifest.json")
+        if diffs:
+            print(f"REPRODUCE FAILED: {len(diffs)} files differ, e.g. {diffs[:5]}")
+            return 1
+        n = len(json.loads((out / "manifest.json").read_text()))
+        print(f"REPRODUCED: all {n} output files byte-identical (0 API calls, replayed from cache)")
+        shutil.rmtree(tmp)
+    elif a.cmd == "sample":
+        from acuity import capabilities
+        from acuity.render import Renderer
+
+        cap = capabilities.get(a.capability)
+        spec = cap.make_spec(random.Random(a.seed), cap.full_levels(a.knob, a.level), a.seed, a.theme)
+        with Renderer() as R:
+            rnd = R.render(cap.render_body(spec), a.theme, cap.width, cap.height)
+        Path(a.png).write_bytes(rnd.png)
+        print(json.dumps({"question": spec.question, "answer": spec.answer, "tolerance": spec.tolerance,
+                          "rederived": cap.rederive(rnd.dom, spec.question),
+                          "legibility": cap.legibility(spec, rnd.dom), "png": a.png}, indent=1))
+    elif a.cmd == "models":
+        from acuity import models
+
+        for name in models.MODELS:
+            mdl = models.get(name)
+            print(f"{name:18s} {mdl.provider:10s} {mdl.model_id:40s} available={mdl.available()}")
+        if a.check:
+            _check_google()
+    return 0
+
+
+def _check_google() -> None:
+    import requests
+
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        print("GEMINI_API_KEY not set: skipping Google model-id check")
+        return
+    r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": key},
+                     params={"pageSize": 1000}, timeout=30)
+    names = sorted(m["name"].removeprefix("models/") for m in r.json().get("models", []))
+    print("Google models visible to this key that look relevant:")
+    for n in names:
+        if any(s in n for s in ("flash", "gemma", "pro")):
+            print("  ", n)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

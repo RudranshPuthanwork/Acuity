@@ -1,0 +1,25 @@
+{
+ "accepted_tasks": 223,
+ "blind_model": "mock-small",
+ "cache_hits": {
+  "mock-frontier": 0,
+  "mock-small": 0
+ },
+ "calls_sent": {
+  "mock-frontier": 140,
+  "mock-small": 140
+ },
+ "capabilities": [
+  "gauge",
+  "counting"
+ ],
+ "frontier_tasks": 92,
+ "max_trials": 30,
+ "mock": true,
+ "models": [
+  "mock-frontier",
+  "mock-small"
+ ],
+ "reversals": 8,
+ "seed": 2026
+}

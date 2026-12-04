@@ -1,0 +1,310 @@
+[
+ {
+  "accuracy": 0.55,
+  "capability": "gauge",
+  "ci_level": [
+   4.4,
+   6.2
+  ],
+  "ci_value": [
+   120.00000000000001,
+   210.0
+  ],
+  "knob": "divisions",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 11,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 5.15,
+  "threshold_value": 157.50000000000003,
+  "trials": 20,
+  "unit": "divisions"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "gauge",
+  "ci_level": [
+   1.75,
+   2.65
+  ],
+  "ci_value": [
+   35.0,
+   46.5
+  ],
+  "knob": "divisions",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 13,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 2.15,
+  "threshold_value": 41.5,
+  "trials": 20,
+  "unit": "divisions"
+ },
+ {
+  "accuracy": 0.7,
+  "capability": "gauge",
+  "ci_level": [
+   2.65,
+   4.0
+  ],
+  "ci_value": [
+   8.25,
+   10.0
+  ],
+  "knob": "label_every",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 9,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 3.3,
+  "threshold_value": 10.0,
+  "trials": 20,
+  "unit": "majors"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "gauge",
+  "ci_level": [
+   0.9,
+   1.6
+  ],
+  "ci_value": [
+   1.9,
+   3.8000000000000003
+  ],
+  "knob": "label_every",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 11,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 1.25,
+  "threshold_value": 2.75,
+  "trials": 20,
+  "unit": "majors"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "gauge",
+  "ci_level": [
+   2.7,
+   4.4
+  ],
+  "ci_value": [
+   35.2,
+   68.0
+  ],
+  "knob": "needle_gap",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 9,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 3.7,
+  "threshold_value": 54.0,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "gauge",
+  "ci_level": [
+   0.55,
+   1.15
+  ],
+  "ci_value": [
+   6.6000000000000005,
+   13.799999999999999
+  ],
+  "knob": "needle_gap",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 14,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 0.85,
+  "threshold_value": 10.2,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "counting",
+  "ci_level": [
+   4.9,
+   6.55
+  ],
+  "ci_value": [
+   19.6,
+   27.75
+  ],
+  "knob": "count",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 9,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 5.5,
+  "threshold_value": 22.5,
+  "trials": 20,
+  "unit": "items"
+ },
+ {
+  "accuracy": 0.45,
+  "capability": "counting",
+  "ci_level": [
+   -0.4,
+   1.8
+  ],
+  "ci_value": [
+   3.0,
+   7.4
+  ],
+  "knob": "count",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 10,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 1.05,
+  "threshold_value": 5.15,
+  "trials": 20,
+  "unit": "items"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "counting",
+  "ci_level": [
+   2.05,
+   3.5
+  ],
+  "ci_value": [
+   0.18349999999999997,
+   0.275
+  ],
+  "knob": "overlap",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 11,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 2.7,
+  "threshold_value": 0.229,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "counting",
+  "ci_level": [
+   1.2,
+   2.5
+  ],
+  "ci_value": [
+   0.11599999999999999,
+   0.215
+  ],
+  "knob": "overlap",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 10,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 1.8,
+  "threshold_value": 0.16399999999999998,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "counting",
+  "ci_level": [
+   2.75,
+   3.65
+  ],
+  "ci_value": [
+   25.5,
+   36.5
+  ],
+  "knob": "similarity",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 17,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 3.5,
+  "threshold_value": 27.0,
+  "trials": 20,
+  "unit": "deg"
+ },
+ {
+  "accuracy": 0.4,
+  "capability": "counting",
+  "ci_level": [
+   -0.95,
+   1.55
+  ],
+  "ci_value": [
+   68.0,
+   180.0
+  ],
+  "knob": "similarity",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 10,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 0.6,
+  "threshold_value": 126.0,
+  "trials": 20,
+  "unit": "deg"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "counting",
+  "ci_level": [
+   2.0,
+   3.35
+  ],
+  "ci_value": [
+   16.6,
+   22.0
+  ],
+  "knob": "item_size",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 11,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 2.55,
+  "threshold_value": 19.8,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "counting",
+  "ci_level": [
+   1.05,
+   2.0
+  ],
+  "ci_value": [
+   22.0,
+   25.8
+  ],
+  "knob": "item_size",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 10,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 1.5,
+  "threshold_value": 24.0,
+  "trials": 20,
+  "unit": "px"
+ }
+]

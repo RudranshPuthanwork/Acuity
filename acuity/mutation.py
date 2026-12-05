@@ -196,5 +196,5 @@ def run_mutation(out: Path, n: int = 6, seed: int = 2026, log=print) -> dict[str
     for r in rows:
         md.append(f"| `{r['mutant']}` | {r['bug']} | {r['expected_gate']} | {r['rejected']}/{r['n']} | "
                   f"{', '.join(f'{k}×{v}' for k, v in r['gates_fired'].items())} | {'yes' if r['caught'] else 'NO'} |")
-    (out / "mutation_report.md").write_text("\n".join(md) + "\n")
+    (out / "mutation_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return report

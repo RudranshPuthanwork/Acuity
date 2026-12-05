@@ -118,6 +118,11 @@ class VisionModel:
                     raise QuotaExhausted(str(e)) from e
                 time.sleep(delay)
                 delay = min(delay * 2, 90)
+            except OSError:  # requests' timeouts / dropped connections are OSErrors: transient, retry
+                if attempt == 5:
+                    raise
+                time.sleep(delay)
+                delay = min(delay * 2, 90)
         raise RuntimeError(f"{self.name}: still rate limited after retries")
 
     def _call(self, image_png: bytes | None, prompt: str, meta: dict[str, Any] | None) -> str:

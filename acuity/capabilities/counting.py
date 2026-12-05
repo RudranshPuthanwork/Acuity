@@ -51,13 +51,16 @@ class Counting(Capability):
 
     def knobs(self) -> dict[str, KnobDef]:
         return {
+            # base 3 items: the gemini-flash-lite pilot already breaks between 3 and 5 (it counts leafless
+            # look-alikes), so a base of 8 left overlap/similarity/item_size failing at their easiest level
             "count": KnobDef("count", "number of target items", [3, 5, 8, 12, 16, 20, 25, 30, 36], unit="items",
-                             base_level=2),
+                             base_level=0),
             "overlap": KnobDef("overlap", "fraction of item width overlapped by neighbours",
                                [0.0, 0.1, 0.18, 0.25, 0.3], unit="", base_level=0),
             "similarity": KnobDef("similarity", "hue distance to look-alikes", [180, 90, 50, 32, 22, 16],
                                   unit="deg", base_level=1),
-            "item_size": KnobDef("item_size", "item diameter", [30, 26, 22, 18, 14, 11], unit="px", base_level=1),
+            "item_size": KnobDef("item_size", "item diameter", [40, 35, 30, 26, 22, 18, 14, 11], unit="px",
+                                 base_level=3),
         }
 
     def make_spec(self, rng: random.Random, levels: dict[str, int], seed: int, theme: str) -> TaskSpec:

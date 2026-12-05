@@ -254,5 +254,5 @@ figure{{margin:0;background:var(--card);border:1px solid var(--line);border-radi
 </style></head><body>{''.join(s)}</body></html>"""
     rdir = out / "report"
     rdir.mkdir(exist_ok=True)
-    (rdir / "index.html").write_text(page)
+    (rdir / "index.html").write_text(page, encoding="utf-8")
     return rdir / "index.html"

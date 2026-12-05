@@ -19,6 +19,8 @@ def _check_429(r: requests.Response, who: str) -> None:
         body = r.text.lower()
         daily = "per day" in body or "perday" in body or "daily" in body
         raise RateLimited(f"{who}: 429 {r.text[:200]}", daily=daily)
+    if r.status_code in (500, 502, 503, 504):  # "high demand" overloads are transient: back off like a 429
+        raise RateLimited(f"{who}: {r.status_code} {r.text[:200]}")
     if r.status_code >= 400:
         raise RuntimeError(f"{who}: HTTP {r.status_code} {r.text[:300]}")
 
@@ -39,7 +41,7 @@ class GoogleAIStudio(VisionModel):
             self.URL.format(model=self.model_id),
             headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"], "content-type": "application/json"},
             json={"contents": [{"role": "user", "parts": parts}], "generationConfig": {"temperature": 0}},
-            timeout=120,
+            timeout=300,  # gemma-4 reasons in plain text before answering; >120 s seen on counting
         )
         _check_429(r, self.name)
         data = r.json()

@@ -8,3 +8,4 @@ results/ci/
 sample.png
 .venv/
 *.egg-info/
+results/*/mut_tmp/

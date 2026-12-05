@@ -22,10 +22,11 @@ from pathlib import Path
 def _load_env() -> None:
     p = Path(".env")
     if p.exists():
-        for line in p.read_text().splitlines():
+        for line in p.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
+                v = v.split(" #", 1)[0].split("\t#", 1)[0]  # inline comment, as in .env.example
                 os.environ.setdefault(k.strip(), v.strip().strip('"'))
 
 
@@ -132,6 +133,9 @@ def _check_google() -> None:
         return
     r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": key},
                      params={"pageSize": 1000}, timeout=30)
+    if not r.ok:
+        print(f"Google model list failed: HTTP {r.status_code} {r.text[:200]}")
+        return
     names = sorted(m["name"].removeprefix("models/") for m in r.json().get("models", []))
     print("Google models visible to this key that look relevant:")
     for n in names:

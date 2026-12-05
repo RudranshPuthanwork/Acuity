@@ -34,7 +34,7 @@ class Gauge(Capability):
                                  unit="divisions", base_level=1),
             "label_every": KnobDef("label_every", "label every k-th major tick", [1, 2, 5, 10], unit="majors",
                                    base_level=0),
-            "needle_gap": KnobDef("needle_gap", "gap between needle tip and ticks", [0, 12, 24, 40, 60, 80],
+            "needle_gap": KnobDef("needle_gap", "gap between needle tip and ticks", [0, 12, 24, 40, 60, 80, 100, 120],
                                   unit="px", base_level=0),
         }
 

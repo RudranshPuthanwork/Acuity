@@ -45,3 +45,16 @@ def test_level_to_value_interpolates():
 def test_mock_thresholds_differ_between_profiles():
     assert hidden_threshold("mock-frontier", "gauge", "divisions", 8) > hidden_threshold("mock-small", "gauge",
                                                                                          "divisions", 8)
+
+
+def test_runner_knob_filter(tmp_path, monkeypatch):
+    import json
+
+    from acuity.runner import run
+
+    monkeypatch.chdir(tmp_path)
+    run(["mock-small"], ["gauge"], 3, tmp_path / "out", max_trials=6, reversals=2, log=lambda *a: None,
+        knobs=["divisions"])
+    th = json.loads((tmp_path / "out" / "thresholds.json").read_text())
+    assert {r["knob"] for r in th} == {"divisions"}
+    assert json.loads((tmp_path / "out" / "run.json").read_text())["knobs"] == ["divisions"]

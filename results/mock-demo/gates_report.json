@@ -1,7 +1,7 @@
 {
  "counting": {
-  "accepted": 122,
-  "candidates": 123,
+  "accepted": 138,
+  "candidates": 139,
   "rejected": 1,
   "rejected_by_gate": {
    "legibility": 0,
@@ -13,8 +13,8 @@
   }
  },
  "gauge": {
-  "accepted": 101,
-  "candidates": 110,
+  "accepted": 104,
+  "candidates": 113,
   "rejected": 9,
   "rejected_by_gate": {
    "legibility": 7,

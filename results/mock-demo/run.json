@@ -1,5 +1,5 @@
 {
- "accepted_tasks": 223,
+ "accepted_tasks": 242,
  "blind_model": "mock-small",
  "cache_hits": {
   "mock-frontier": 0,
@@ -13,7 +13,7 @@
   "gauge",
   "counting"
  ],
- "frontier_tasks": 92,
+ "frontier_tasks": 102,
  "max_trials": 30,
  "mock": true,
  "models": [

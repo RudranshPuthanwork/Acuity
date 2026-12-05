@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--seed", type=int, default=2026)
     r.add_argument("--models", default="mock-frontier,mock-small")
     r.add_argument("--capabilities", default="gauge,counting")
+    r.add_argument("--knobs", default=None, help="comma-separated knob names to sweep (default: all)")
     r.add_argument("--trials", type=int, default=30, help="max trials per staircase")
     r.add_argument("--reversals", type=int, default=8)
     r.add_argument("--blind", default=None, help="text-only model for the needs_image gate")
@@ -72,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         from acuity.runner import run
 
         info = run(a.models.split(","), a.capabilities.split(","), a.seed, Path(a.out), a.trials, a.reversals,
-                   a.blind)
+                   a.blind, knobs=a.knobs.split(",") if a.knobs else None)
         print(json.dumps(info, indent=1))
         print("report:", build_report(Path(a.out)))
     elif a.cmd == "mutate":
@@ -93,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ["ACUITY_REPLAY"] = "1"
         tmp = out.parent / (out.name + "_replay")
         run(info["models"], info["capabilities"], info["seed"], tmp, info["max_trials"], info["reversals"],
-            info["blind_model"], log=lambda *_: None)
+            info["blind_model"], log=lambda *_: None, knobs=info.get("knobs"))
         diffs = compare_manifests(out / "manifest.json", tmp / "manifest.json")
         if diffs:
             print(f"REPRODUCE FAILED: {len(diffs)} files differ, e.g. {diffs[:5]}")

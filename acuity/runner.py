@@ -26,7 +26,7 @@ def _sha(p: Path) -> str:
 
 
 def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_trials: int = 30,
-        reversals: int = 8, blind: str | None = None, log=print) -> dict[str, Any]:
+        reversals: int = 8, blind: str | None = None, log=print, knobs: list[str] | None = None) -> dict[str, Any]:
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -51,6 +51,8 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
         for cname in cap_names:
             cap = capabilities.get(cname)
             for knob, kd in cap.knobs().items():
+                if knobs and knob not in knobs:
+                    continue
                 for mname, model in ms.items():
 
                     def trial_fn(level: int, visit: int, cap=cap, knob=knob, kd=kd, mname=mname, model=model
@@ -127,7 +129,7 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                                 "knobs": t.spec.knobs, "models_failed": len(seen[t.task_id])},
                                sort_keys=True) + "\n")
 
-    run_info = {"seed": seed, "models": model_names, "capabilities": cap_names, "blind_model": blind_name,
+    run_info = {"seed": seed, "models": model_names, "capabilities": cap_names, "knobs": knobs or None, "blind_model": blind_name,
                 "max_trials": max_trials, "reversals": reversals, "mock": not any_real,
                 "calls_sent": {n: m.calls_sent for n, m in ms.items()},
                 "cache_hits": {n: m.cache_hits for n, m in ms.items()},

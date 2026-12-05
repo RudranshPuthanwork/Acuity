@@ -70,6 +70,11 @@ def _trace_svg(trials: list[dict], n_levels: int, color: str) -> str:
            f'stroke-opacity="0.5"/>{dots}</svg>'
 
 
+def _knobs(cap: Any, run: dict) -> list:
+    sel = run.get("knobs")
+    return [(k, d) for k, d in cap.knobs().items() if not sel or k in sel]
+
+
 def build_report(out: Path, mutation_dir: Path | None = None) -> Path:
     out = Path(out)
     run = json.loads((out / "run.json").read_text())
@@ -111,7 +116,7 @@ def build_report(out: Path, mutation_dir: Path | None = None) -> Path:
       + "</tr></thead><tbody>")
     for cname in run["capabilities"]:
         cap = capabilities.get(cname)
-        for knob, kd in cap.knobs().items():
+        for knob, kd in _knobs(cap, run):
             a(f"<tr><td><b>{_esc(cap.title)}</b><br><span class='muted'>{_esc(kd.description)}</span></td>")
             for m in model_names:
                 r = th_key.get((m, cname, knob))
@@ -135,7 +140,7 @@ def build_report(out: Path, mutation_dir: Path | None = None) -> Path:
       "Lines: fitted logistic. Traces: the staircase, filled = correct.</p><div class='grid2'>")
     for cname in run["capabilities"]:
         cap = capabilities.get(cname)
-        for knob, kd in cap.knobs().items():
+        for knob, kd in _knobs(cap, run):
             per_model = {}
             traces = []
             for m in model_names:

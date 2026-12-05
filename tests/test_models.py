@@ -57,3 +57,26 @@ def test_timeout_is_retried(monkeypatch):
 
     monkeypatch.setattr("acuity.models.base.time.sleep", lambda s: None)
     assert Flaky("f", "f", rpm=0).ask(None, "q") == '{"answer": 1}' and len(calls) == 2
+
+
+def test_failing_model_is_skipped_not_fatal(tmp_path, monkeypatch):
+    import json
+
+    from acuity import models
+    from acuity.models.base import ProviderUnavailable
+    from acuity.models.mock import MockModel
+    from acuity.runner import run
+
+    class Flaky(MockModel):
+        def _call(self, image_png, prompt, meta):
+            if image_png is not None:
+                raise ProviderUnavailable("flaky: overloaded")
+            return super()._call(image_png, prompt, meta)
+
+    monkeypatch.setitem(models.MODELS, "flaky", (Flaky, "flaky", "", 0))
+    monkeypatch.chdir(tmp_path)
+    info = run(["mock-small", "flaky"], ["gauge"], 3, tmp_path / "out", max_trials=6, reversals=2,
+               log=lambda *a: None, knobs=["divisions", "needle_gap"], blind="mock-small")
+    th = json.loads((tmp_path / "out" / "thresholds.json").read_text())
+    assert {r["model"] for r in th} == {"mock-small"} and len(th) == 2
+    assert "flaky" in info["dropped_models"]

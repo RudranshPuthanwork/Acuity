@@ -17,6 +17,13 @@ ANSWER_INSTRUCTIONS = (
 )
 
 
+MAX_ATTEMPTS = 12
+
+
+class ProviderUnavailable(RuntimeError):
+    """A provider kept failing (rate limit / overload / timeouts) after all retries."""
+
+
 class CacheMiss(RuntimeError):
     pass
 
@@ -108,22 +115,22 @@ class VisionModel:
         return text
 
     def _call_with_retry(self, image_png: bytes | None, prompt: str, meta: dict[str, Any] | None) -> str:
-        delay = 5.0
-        for attempt in range(6):
+        """Back off on 429/5xx/timeouts for up to ~15 minutes, then give up on this model (the runner skips it;
+        a rerun resumes from the cache)."""
+        delay, last = 5.0, ""
+        for attempt in range(MAX_ATTEMPTS):
             self.limiter.wait()
             try:
                 return self._call(image_png, prompt, meta)
             except RateLimited as e:
                 if e.daily:
                     raise QuotaExhausted(str(e)) from e
-                time.sleep(delay)
-                delay = min(delay * 2, 90)
-            except OSError:  # requests' timeouts / dropped connections are OSErrors: transient, retry
-                if attempt == 5:
-                    raise
-                time.sleep(delay)
-                delay = min(delay * 2, 90)
-        raise RuntimeError(f"{self.name}: still rate limited after retries")
+                last = str(e)
+            except OSError as e:  # requests' timeouts / dropped connections are OSErrors: transient, retry
+                last = f"{type(e).__name__}: {e}"
+            time.sleep(delay)
+            delay = min(delay * 2, 120)
+        raise ProviderUnavailable(f"{self.name}: still failing after {MAX_ATTEMPTS} attempts; last error: {last[:300]}")
 
     def _call(self, image_png: bytes | None, prompt: str, meta: dict[str, Any] | None) -> str:
         raise NotImplementedError

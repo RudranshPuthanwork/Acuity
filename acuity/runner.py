@@ -45,6 +45,7 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
     accepted: dict[str, Task] = {}
     results: list[StaircaseResult] = []
     built = Counter()
+    dropped: dict[str, str] = {}
 
     with Renderer() as R:
         fac = Factory(R, out, blind_model)
@@ -73,8 +74,17 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                         return Trial(mname, cap.name, knob, level, task.task_id, raw, parsed, ok,
                                      image_path=task.image_path, truth=task.spec.answer)
 
-                    res = run_staircase(mname, cap.name, knob, kd.n_levels, trial_fn, max_trials=max_trials,
-                                        reversals=reversals, seed=seed)
+                    if mname in dropped:
+                        continue
+                    try:
+                        res = run_staircase(mname, cap.name, knob, kd.n_levels, trial_fn, max_trials=max_trials,
+                                            reversals=reversals, seed=seed)
+                    except (models.QuotaExhausted, models.ProviderUnavailable) as e:
+                        # keep going with the other models; this model's finished calls stay cached, so a
+                        # rerun of the same command resumes it
+                        dropped[mname] = f"{cap.name}/{knob}: {e}"
+                        log(f"  !! {mname} skipped from {cap.name}/{knob} on: {e}")
+                        continue
                     results.append(res)
                     log(f"  {mname:18s} {cap.name}/{knob:12s} trials={len(res.trials):2d} "
                         f"reversals={res.reversals} threshold={res.threshold} [{res.status}]")
@@ -133,7 +143,7 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                 "max_trials": max_trials, "reversals": reversals, "mock": not any_real,
                 "calls_sent": {n: m.calls_sent for n, m in ms.items()},
                 "cache_hits": {n: m.cache_hits for n, m in ms.items()},
-                "accepted_tasks": len(accepted), "frontier_tasks": len(frontier)}
+                "accepted_tasks": len(accepted), "dropped_models": dropped, "frontier_tasks": len(frontier)}
     (out / "run.json").write_text(json.dumps(run_info, indent=1, sort_keys=True))
     write_manifest(out)
     return run_info

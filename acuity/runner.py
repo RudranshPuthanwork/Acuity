@@ -43,6 +43,18 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
     blind_name = blind or models.BLIND_MODEL["real" if any_real else "mock"]
     blind_model = models.get(blind_name, cache)
 
+    # Machine-readable progress for the GUI (`acuity ui`): one "@@{json}" line per event when ACUITY_EVENTS=1.
+    events = os.environ.get("ACUITY_EVENTS") == "1"
+
+    def emit(**ev: Any) -> None:
+        if events:
+            print("@@" + json.dumps(ev, default=str), flush=True)
+
+    plan = [(m, c, k, capabilities.get(c).knobs()[k].n_levels) for c in cap_names
+            for k in capabilities.get(c).knobs() if not knobs or k in knobs for m in model_names]
+    emit(ev="plan", staircases=[{"model": m, "capability": c, "knob": k, "n_levels": n} for m, c, k, n in plan],
+         max_trials=max_trials)
+
     tasks: dict[tuple, Task | None] = {}
     accepted: dict[str, Task] = {}
     results: list[StaircaseResult] = []
@@ -67,12 +79,16 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                             built[cap.name] += 1 + (len(fac.rejections) - n_before)
                             if tasks[key] is not None:
                                 accepted[tasks[key].task_id] = tasks[key]
+                            emit(ev="tasks", capability=cap.name, built=built[cap.name],
+                                 accepted=sum(1 for t in accepted.values() if t.spec.capability == cap.name))
                         task = tasks[key]
                         if task is None:
                             return None
                         raw = model.ask(task._png, task.spec.question,  # type: ignore[attr-defined]
                                         meta={"spec": task.spec, "sweep": (knob, level, kd.n_levels)})
                         parsed, ok = scorer.score(task.spec, raw)
+                        emit(ev="trial", model=mname, capability=cap.name, knob=knob, level=level, correct=bool(ok),
+                             task_id=task.task_id, image=f"{out.as_posix()}/{task.image_path}".replace("\\", "/"))
                         return Trial(mname, cap.name, knob, level, task.task_id, raw, parsed, ok,
                                      image_path=task.image_path, truth=task.spec.answer)
 
@@ -87,8 +103,11 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                         # where the original run stopped, so the replay stops there too.
                         dropped[mname] = f"{cap.name}/{knob}: {e}"
                         log(f"  !! {mname} skipped from {cap.name}/{knob} on: {e}")
+                        emit(ev="dropped", model=mname, capability=cap.name, knob=knob, reason=str(e)[:300])
                         continue
                     results.append(res)
+                    emit(ev="staircase", model=mname, capability=cap.name, knob=knob, status=res.status,
+                         threshold=res.threshold, trials=len(res.trials))
                     log(f"  {mname:18s} {cap.name}/{knob:12s} trials={len(res.trials):2d} "
                         f"reversals={res.reversals} threshold={res.threshold} [{res.status}]")
         fac.write_logs()

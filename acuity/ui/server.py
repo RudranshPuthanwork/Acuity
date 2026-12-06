@@ -1,0 +1,423 @@
+"""Acuity's local web app: `acuity ui` (default http://127.0.0.1:8765).
+
+Standard library only. Long work (runs, rescore) runs as an `acuity` subprocess, one at a time, and streams
+machine-readable progress ("@@{json}" lines, see runner.py) that the page polls. Everything the page shows is read
+from the same files the CLI writes under results/, so the GUI and the CLI never disagree.
+"""
+from __future__ import annotations
+
+import base64
+import dataclasses
+import json
+import mimetypes
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from collections import defaultdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
+
+from acuity import capabilities, models, report
+from acuity.diagnose import diagnose
+from acuity.schema import TaskSpec
+
+STATIC = Path(__file__).parent / "static"
+ROOT = Path.cwd()
+RESULTS = ROOT / "results"
+PROTECTED = {"real", "flash", "mock-demo", "pilot", "mutation", "logs"}  # committed evidence: never overwritten
+KEYS = ["GEMINI_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ACUITY_OPENAI_BASE_URL", "OLLAMA_HOST"]
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
+SPEC_FIELDS = {f.name for f in dataclasses.fields(TaskSpec)}
+
+
+def _load_env() -> None:
+    p = ROOT / ".env"
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                v = v.split(" #", 1)[0].split("\t#", 1)[0].strip().strip('"')
+                if v:
+                    os.environ[k.strip()] = v
+
+
+def _save_key(name: str, value: str) -> None:
+    """Write one key into .env (git-ignored), keeping every other line."""
+    p = ROOT / ".env"
+    lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+    out, done = [], False
+    for line in lines:
+        if line.split("=", 1)[0].strip() == name:
+            if value and not done:
+                out.append(f"{name}={value}")
+                done = True
+            continue
+        out.append(line)
+    if value and not done:
+        out.append(f"{name}={value}")
+    p.write_text("\n".join(out) + "\n", encoding="utf-8")
+    if value:
+        os.environ[name] = value
+    else:
+        os.environ.pop(name, None)
+
+
+def _jsonl(p: Path) -> list[dict]:
+    if not p.exists():
+        return []
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _posix(p: str) -> str:
+    return p.replace("\\", "/")
+
+
+# ------------------------------------------------------------------------------------------------ jobs
+class Job:
+    def __init__(self, kind: str, args: list[str], out: str | None, label: str) -> None:
+        self.id = f"{int(time.time() * 1000):x}"
+        self.kind, self.args, self.out, self.label = kind, args, out, label
+        self.events: list[dict] = []
+        self.log: list[str] = []
+        self.status = "running"
+        self.code: int | None = None
+        self.started = time.time()
+        self.ended: float | None = None
+        env = {**os.environ, "ACUITY_EVENTS": "1", "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+        self.proc = subprocess.Popen([sys.executable, "-u", "-m", "acuity.cli", *args], cwd=ROOT, env=env,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     encoding="utf-8", errors="replace")
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self) -> None:
+        assert self.proc.stdout
+        for line in self.proc.stdout:
+            line = line.rstrip("\n")
+            if line.startswith("@@"):
+                try:
+                    self.events.append(json.loads(line[2:]))
+                    continue
+                except json.JSONDecodeError:
+                    pass
+            self.log.append(line)
+        self.code = self.proc.wait()
+        self.ended = time.time()
+        self.status = "done" if self.code == 0 else ("stopped" if self.status == "stopping" else "failed")
+
+    def stop(self) -> None:
+        if self.status == "running":
+            self.status = "stopping"
+            self.proc.terminate()
+
+    def view(self, since: int = 0) -> dict[str, Any]:
+        return {"id": self.id, "kind": self.kind, "label": self.label, "out": self.out, "status": self.status,
+                "code": self.code, "started": self.started, "ended": self.ended, "events": self.events[since:],
+                "n_events": len(self.events), "log": self.log[-60:]}
+
+
+JOBS: dict[str, Job] = {}
+JOB_LOCK = threading.Lock()
+
+
+def _running() -> Job | None:
+    return next((j for j in JOBS.values() if j.status in ("running", "stopping")), None)
+
+
+def start_job(body: dict) -> tuple[int, dict]:
+    with JOB_LOCK:
+        busy = _running()
+        if busy:
+            return 409, {"error": f"'{busy.label}' is still running. Wait for it to finish or stop it first; "
+                                  "one run at a time keeps the browser renderer within memory."}
+        kind = body.get("kind")
+        if kind == "quick":
+            args = ["run", "--seed", "2026", "--models", "mock-frontier,mock-small", "--capabilities",
+                    "gauge,screen_state", "--trials", "14", "--out", "results/quick"]
+            job = Job("run", args, "quick", "Offline demo (mock models)")
+        elif kind == "rescore":
+            name = str(body.get("run", ""))
+            if not re.fullmatch(r"[\w-]+", name) or not (RESULTS / name / "run.json").exists():
+                return 404, {"error": f"No run called {name!r}."}
+            job = Job("rescore", ["rescore", "--out", f"results/{name}"], name, f"Rescore {name}")
+        elif kind == "run":
+            name = str(body.get("name", "")).strip().lower()
+            if not NAME_RE.match(name):
+                return 400, {"error": "Name the run with lower-case letters, digits, - or _ (up to 40)."}
+            if name in PROTECTED:
+                return 400, {"error": f"'{name}' holds committed results. Choose another name."}
+            ms = [m for m in body.get("models", []) if m]
+            caps = [c for c in body.get("capabilities", []) if c in capabilities.REGISTRY]
+            if not ms or not caps:
+                return 400, {"error": "Pick at least one model and one capability."}
+            for m in ms:
+                try:
+                    mdl = models.get(m)
+                except SystemExit as e:
+                    return 400, {"error": str(e)}
+                if not mdl.available():
+                    return 400, {"error": f"{m} needs {models.key_hint(m)}. Add it under Settings."}
+            args = ["run", "--seed", str(int(body.get("seed", 2026))), "--models", ",".join(ms),
+                    "--capabilities", ",".join(caps), "--trials", str(max(6, min(60, int(body.get("trials", 20))))),
+                    "--out", f"results/{name}"]
+            ks = [k for k in body.get("knobs", []) if k]
+            if ks:
+                args += ["--knobs", ",".join(ks)]
+            job = Job("run", args, name, f"Run {name}")
+        else:
+            return 400, {"error": "Unknown job."}
+        JOBS[job.id] = job
+        return 200, job.view()
+
+
+# ------------------------------------------------------------------------------------------------ data
+def meta() -> dict:
+    _load_env()
+    ms = []
+    for n in models.MODELS:
+        m = models.get(n)
+        ms.append({"name": n, "provider": m.provider, "id": m.model_id, "ready": m.available(),
+                   "needs": models.key_hint(n), "mock": models.is_mock(n)})
+    caps = []
+    for n in capabilities.REGISTRY:
+        c = capabilities.get(n)
+        caps.append({"name": n, "title": c.title, "real_world": c.real_world, "knobs": [
+            {"name": k, "description": d.description,
+             "label": report.KNOB_LABEL.get((n, k)) or d.description[:1].upper() + d.description[1:], "values": d.values, "unit": d.unit, "base": d.base_level}
+            for k, d in c.knobs().items()]})
+    return {"models": ms, "capabilities": caps, "providers": list(models.PROVIDERS),
+            "keys": {k: bool(os.environ.get(k)) for k in KEYS}, "protected": sorted(PROTECTED),
+            "root": str(ROOT)}
+
+
+def list_runs() -> list[dict]:
+    out = []
+    if not RESULTS.exists():
+        return out
+    for d in sorted(RESULTS.iterdir()):
+        rj = d / "run.json"
+        if not d.is_dir() or not rj.exists():
+            continue
+        try:
+            r = json.loads(rj.read_text())
+        except json.JSONDecodeError:
+            continue
+        n_trials = sum(1 for _ in (d / "trials.jsonl").open()) if (d / "trials.jsonl").exists() else 0
+        rs = d / "rescore.json"
+        out.append({"name": d.name, "models": r.get("models", []), "capabilities": r.get("capabilities", []),
+                    "knobs": r.get("knobs"), "mock": bool(r.get("mock")), "tasks": r.get("accepted_tasks", 0),
+                    "answers": n_trials, "frontier": r.get("frontier_tasks", 0), "seed": r.get("seed"),
+                    "dropped": r.get("dropped_models") or {}, "modified": rj.stat().st_mtime,
+                    "report": (d / "report" / "index.html").exists(), "protected": d.name in PROTECTED,
+                    "rescore": json.loads(rs.read_text()).get("ok") if rs.exists() else None})
+    out.sort(key=lambda r: -r["modified"])
+    return out
+
+
+def run_detail(name: str) -> dict | None:
+    d = RESULTS / name
+    if not (d / "run.json").exists():
+        return None
+    th = json.loads((d / "thresholds.json").read_text()) if (d / "thresholds.json").exists() else []
+    from acuity.report import classify, edge_phrase
+    from acuity.staircase import level_to_value
+    trials = _jsonl(d / "trials.jsonl")
+    by: dict[tuple, list] = defaultdict(list)
+    for t in trials:
+        by[(t["model"], t["capability"], t["knob"])].append(t)
+    rows = []
+    for r in th:
+        kd = capabilities.get(r["capability"]).knobs()[r["knob"]]
+        ts = by.get((r["model"], r["capability"], r["knob"]), [])
+        c = classify(r, kd.n_levels, ts)
+        phrase = (edge_phrase(r["capability"], r["knob"], level_to_value(kd.values, r["threshold_level"]))
+                  if c["kind"] == "break" else c["text"])
+        rows.append({**r, "kind": c["kind"], "norm": c["norm"], "phrase": phrase, "n_levels": kd.n_levels,
+                     "description": kd.description, "correct": sum(t["correct"] for t in ts),
+                     "trace": [[t["level"], bool(t["correct"])] for t in ts]})
+    findings = (d / "report" / "findings.md").read_text(encoding="utf-8") if (d / "report" / "findings.md").exists() \
+        else ""
+    rs = d / "rescore.json"
+    return {"name": name, "run": json.loads((d / "run.json").read_text()), "thresholds": rows,
+            "gates": json.loads((d / "gates_report.json").read_text()) if (d / "gates_report.json").exists() else {},
+            "findings": findings, "rescore": json.loads(rs.read_text()) if rs.exists() else None,
+            "report": f"/files/results/{name}/report/index.html" if (d / "report" / "index.html").exists() else None}
+
+
+def run_tasks(name: str, q: dict[str, list[str]]) -> dict | None:
+    d = RESULTS / name
+    if not (d / "tasks.jsonl").exists():
+        return None
+    tasks = _jsonl(d / "tasks.jsonl")
+    trials = _jsonl(d / "trials.jsonl")
+    front = {t["task_id"] for t in _jsonl(d / "frontier" / "frontier.jsonl")}
+    answers: dict[str, list] = defaultdict(list)
+    tmap = {t["task_id"]: t for t in tasks}
+    for t in trials:
+        tk = tmap.get(t["task_id"])
+        label = ""
+        if tk and not t["correct"]:
+            spec = TaskSpec(**{k: v for k, v in tk["spec"].items() if k in SPEC_FIELDS})
+            label = diagnose(spec, t["parsed"])
+        answers[t["task_id"]].append({"model": t["model"], "parsed": t["parsed"], "correct": t["correct"],
+                                      "raw": (t.get("raw_response") or "")[:400], "mistake": label,
+                                      "knob": t["knob"], "level": t["level"]})
+    cap, knob, only = q.get("capability", [""])[0], q.get("knob", [""])[0], q.get("show", ["all"])[0]
+    out = []
+    for t in tasks:
+        sp = t["spec"]
+        if cap and sp["capability"] != cap:
+            continue
+        ans = answers.get(t["task_id"], [])
+        if knob and not any(a["knob"] == knob for a in ans):
+            continue
+        if only == "frontier" and t["task_id"] not in front:
+            continue
+        if only == "wrong" and not any(not a["correct"] for a in ans):
+            continue
+        sweep = next((a for a in ans), None)
+        out.append({"task_id": t["task_id"], "capability": sp["capability"], "question": sp["question"],
+                    "answer": sp["answer"], "tolerance": sp["tolerance"], "theme": sp["theme"], "knobs": sp["knobs"],
+                    "image": f"/files/results/{name}/{_posix(t['image_path'])}", "frontier": t["task_id"] in front,
+                    "gates": [{"gate": g["gate"], "passed": g["passed"], "detail": g.get("detail", "")}
+                              for g in t.get("gates", [])],
+                    "sweep": {"knob": sweep["knob"], "level": sweep["level"]} if sweep else None, "answers": ans})
+    out.sort(key=lambda x: (x["capability"], -(x["sweep"]["level"] if x["sweep"] else 0), x["task_id"]))
+    return {"tasks": out[:400], "total": len(out), "frontier_total": len(front)}
+
+
+def sample(body: dict) -> tuple[int, dict]:
+    cap = body.get("capability")
+    if cap not in capabilities.REGISTRY:
+        return 400, {"error": "Unknown capability."}
+    c = capabilities.get(cap)
+    knob = body.get("knob") or None
+    if knob and knob not in c.knobs():
+        return 400, {"error": "Unknown knob."}
+    level = int(body.get("level", 0))
+    seed = int(body.get("seed", 1))
+    theme = body.get("theme", "light")
+    with tempfile.TemporaryDirectory() as tmp:
+        png = Path(tmp) / "s.png"
+        r = subprocess.run([sys.executable, "-m", "acuity.cli", "sample", "--capability", cap, "--level", str(level),
+                            "--seed", str(seed), "--theme", theme, "--png", str(png)] + (["--knob", knob] if knob else []),
+                           cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
+        if r.returncode != 0 or not png.exists():
+            return 500, {"error": (r.stderr or r.stdout)[-400:]}
+        info = json.loads(r.stdout[r.stdout.index("{"):])
+        info["png"] = "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()
+    return 200, info
+
+
+# ------------------------------------------------------------------------------------------------ http
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Acuity"
+
+    def log_message(self, fmt: str, *args: Any) -> None:  # quiet console
+        pass
+
+    def _send(self, code: int, body: bytes, ctype: str, cache: bool = False) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=3600" if cache else "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code: int, obj: Any) -> None:
+        self._send(code, json.dumps(obj, default=str).encode(), "application/json")
+
+    def _file(self, base: Path, rel: str) -> None:
+        p = (base / rel).resolve()
+        if not p.is_relative_to(base.resolve()) or not p.is_file():
+            self._json(404, {"error": "not found"})
+            return
+        ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+        self._send(200, p.read_bytes(), ctype, cache=p.suffix == ".png")
+
+    def _body(self) -> dict:
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            return json.loads(self.rfile.read(n) or b"{}")
+        except json.JSONDecodeError:
+            return {}
+
+    def _same_origin(self) -> bool:
+        """Refuse writes from other sites (a page elsewhere posting to localhost)."""
+        origin = self.headers.get("Origin")
+        return not origin or urlparse(origin).netloc == self.headers.get("Host")
+
+    def do_GET(self) -> None:
+        u = urlparse(self.path)
+        path, q = unquote(u.path), parse_qs(u.query)
+        if path in ("/", "/index.html"):
+            return self._file(STATIC, "index.html")
+        if path.startswith("/static/"):
+            return self._file(STATIC, path[len("/static/"):])
+        if path.startswith("/files/results/"):
+            return self._file(RESULTS, path[len("/files/results/"):])
+        if path == "/api/meta":
+            return self._json(200, meta())
+        if path == "/api/runs":
+            return self._json(200, list_runs())
+        m = re.fullmatch(r"/api/runs/([\w-]+)(/tasks)?", path)
+        if m:
+            data = run_tasks(m.group(1), q) if m.group(2) else run_detail(m.group(1))
+            return self._json(200 if data is not None else 404, data or {"error": "No such run."})
+        if path == "/api/jobs":
+            return self._json(200, [j.view(len(j.events)) for j in sorted(JOBS.values(), key=lambda j: -j.started)])
+        m = re.fullmatch(r"/api/jobs/(\w+)", path)
+        if m and m.group(1) in JOBS:
+            return self._json(200, JOBS[m.group(1)].view(int(q.get("since", ["0"])[0])))
+        self._json(404, {"error": "not found"})
+
+    def do_POST(self) -> None:
+        if not self._same_origin():
+            return self._json(403, {"error": "cross-origin request refused"})
+        path, body = urlparse(self.path).path, self._body()
+        if path == "/api/jobs":
+            return self._json(*start_job(body))
+        m = re.fullmatch(r"/api/jobs/(\w+)/stop", path)
+        if m and m.group(1) in JOBS:
+            JOBS[m.group(1)].stop()
+            return self._json(200, JOBS[m.group(1)].view(10**9))
+        if path == "/api/sample":
+            return self._json(*sample(body))
+        if path == "/api/keys":
+            for k, v in body.items():
+                if k in KEYS and isinstance(v, str):
+                    _save_key(k, v.strip())
+            return self._json(200, meta())
+        self._json(404, {"error": "not found"})
+
+
+def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
+    _load_env()
+    httpd = ThreadingHTTPServer((host, port), Handler)
+    url = f"http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port}"
+    print(f"Acuity is running at {url}  (Ctrl+C to stop)", flush=True)
+    if open_browser:
+        try:
+            import webbrowser
+            threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+        except Exception:  # noqa: BLE001, S110 (no browser is fine: the URL is printed)
+            pass
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for j in JOBS.values():
+            j.stop()
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    serve()

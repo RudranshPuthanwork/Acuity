@@ -43,7 +43,8 @@ acuity/runner.py          model x capability x knob staircases; writes tasks/tri
 acuity/mutation.py        19 injected generator bugs; each must be caught by its designed gate
 acuity/rescore.py         re-check a saved run (keys, image hashes, cached replies, scores, fits) with no key
 acuity/report.py          static HTML report (prescriptions, curves, validation, gallery, frontier, variation)
-acuity/cli.py             `acuity run|mutate|report|rescore|reproduce|sample|models`
+acuity/cli.py             `acuity run|mutate|report|rescore|reproduce|sample|models|ui`
+acuity/ui/               local web app (`acuity ui`): stdlib server.py + static/ front end; reads results/, runs the CLI
 results/                  committed outputs: mock-demo/, mutation/, real/ (from cached real runs)
 ```
 
@@ -66,7 +67,7 @@ results/                  committed outputs: mock-demo/, mutation/, real/ (from 
 6. `make test demo mutate` green.
 
 ## Commands
-`make test` · `make demo` (mock, offline) · `make mutate` · `make real` (needs GEMINI_API_KEY) ·
+`make ui` · `make test` · `make demo` (mock, offline) · `make mutate` · `make real` (needs GEMINI_API_KEY) ·
 `make reproduce` · `acuity sample ...` · `acuity models --check`
 
 ## Models (free only)

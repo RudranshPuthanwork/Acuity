@@ -120,7 +120,7 @@ in [`docs/VALIDATION.md`](VALIDATION.md). In short:
   340/340 scores, 17/17 thresholds), and so does the Flash spot check.
 - **Byte-identical replay (`make reproduce`):** re-renders and re-runs the whole pipeline from the cache and
   compares every output file's hash with `manifest.json`.
-- **83 automated tests**, including scorer edge cases, staircase recovery of known thresholds, and capability
+- **88 automated tests**, including scorer edge cases, staircase recovery of known thresholds, and capability
   invariants.
 
 ## 7. Findings: model strengths and weaknesses
@@ -228,6 +228,14 @@ in [`CLAUDE_CODE_PROMPTS.md`](CLAUDE_CODE_PROMPTS.md), and the repo contract eve
   the Docker image, so `make reproduce` passes there.
 
 ## 11. Engineering
-Python 3.10+, 83 tests, a Dockerfile (default command: the 1-minute offline demo plus `rescore`), GitHub
-Actions CI (regenerate a sample and replay it with no keys) and a Makefile (`quick`, `test`, `demo`, `mutate`,
-`rescore`, `reproduce`, `real`, `docker-quick`). The repo contract is in `CLAUDE.md`.
+Python 3.10+, 88 tests, a Dockerfile (default command: the 1-minute offline demo plus `rescore`), GitHub
+Actions CI (regenerate a sample and replay it with no keys) and a Makefile (`ui`, `quick`, `test`, `demo`, `mutate`,
+`rescore`, `reproduce`, `real`, `docker-quick`, `docker-ui`). The repo contract is in `CLAUDE.md`.
+
+**The local app (`acuity ui`).** A standard-library HTTP server (`acuity/ui/server.py`, no new dependencies) and a
+plain HTML/CSS/JS front end. It never computes results itself: runs are started as `acuity run` / `acuity rescore`
+subprocesses, and every screen reads the same files under `results/` that the CLI and the static report read, so
+the app and the CLI cannot disagree. While a run is going, the runner prints one JSON event per task batch, trial
+and finished staircase (`ACUITY_EVENTS=1`), which the Live screen draws as it arrives. One job runs at a time, the
+committed runs (`real`, `flash`, `mock-demo`, ...) cannot be overwritten from the app, keys are written only to the
+git-ignored `.env`, it listens on 127.0.0.1 by default and refuses writes from other sites.

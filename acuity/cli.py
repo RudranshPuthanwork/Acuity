@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
         prog="acuity", formatter_class=argparse.RawDescriptionHelpFormatter,
         description="Acuity: an eye exam for vision models. Finds the difficulty level where each model drops to "
                     "50% correct, on tasks whose answers are proven by code.",
-        epilog="""first time? try:
+        epilog="""first time? open the app:  acuity ui
+or from the command line:
   acuity run --capabilities gauge,screen_state --trials 14 --out results/quick   # 1 minute, no key
   then open results/quick/report/index.html
 
@@ -82,6 +83,10 @@ check results without a key:  acuity rescore --out results/real""")
     s.add_argument("--theme", default="light")
     s.add_argument("--png", default="sample.png")
 
+    ui = sub.add_parser("ui", help="open the Acuity app in your browser (runs, live progress, reports, tasks)")
+    ui.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 inside Docker")
+    ui.add_argument("--port", type=int, default=8765)
+    ui.add_argument("--no-browser", action="store_true")
     mo = sub.add_parser("models", help="list models and check keys / ids")
     mo.add_argument("--check", action="store_true")
 
@@ -147,6 +152,10 @@ check results without a key:  acuity rescore --out results/real""")
         print(json.dumps({"question": spec.question, "answer": spec.answer, "tolerance": spec.tolerance,
                           "rederived": cap.rederive(rnd.dom, spec.question),
                           "legibility": cap.legibility(spec, rnd.dom), "png": a.png}, indent=1))
+    elif a.cmd == "ui":
+        from acuity.ui.server import serve
+
+        serve(a.host, a.port, open_browser=not a.no_browser)
     elif a.cmd == "models":
         from acuity import models
 

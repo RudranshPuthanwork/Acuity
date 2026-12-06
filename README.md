@@ -14,6 +14,23 @@ needle stops 40 px short of the scale".
 **See it without installing anything:** open [`results/real/report/index.html`](results/real/report/index.html) (real model) or [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html) (simulated)
 in a browser (download the repo first, so the report can load its images).
 
+## Open the app
+```bash
+make install && acuity ui        # or: make ui. Opens http://127.0.0.1:8765
+make docker-ui                   # the same app inside the pinned Docker image, at http://127.0.0.1:8765
+```
+A local web app on top of the same pipeline, so nothing it shows can disagree with the CLI:
+- **Overview**: one click runs the offline demo, sets up a run, or rescores the real run with no key.
+- **New run**: pick models (built-in or any `provider:model`), capabilities and knobs; see how many calls it costs.
+- **Live**: every staircase draws as it runs, next to the task the model was just shown and whether it got it right.
+- **Runs and Compare**: every run on this machine; tick two to compare models knob by knob on paired tasks.
+- **Run pages**: prescriptions with confidence intervals and findings; every task with its six gate results and
+  the model's answer, its named mistake, the frontier set, and the full static report.
+- **Explorer**: turn any knob level by level and see the exact image, question and code-computed answer.
+- **Settings**: save keys to `.env` (git-ignored) and see which models are ready.
+
+![The Live screen: one staircase per model and knob drawing as it runs, next to the current task](docs/img/app-live.png)
+
 ## What we found on real models
 Gemini 3.5 Flash-Lite on all 17 knobs, 20 trials each, every answer cached and re-checkable with no key
 ([`results/real/`](results/real); full table in [`docs/TECHNICAL.md`](docs/TECHNICAL.md#7-findings-model-strengths-and-weaknesses)):
@@ -48,9 +65,10 @@ interrupted run resumes where it stopped.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 make install     # the package, test deps and Playwright's Chromium
+make ui          # the local app: runs, live progress, reports, explorer
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 83 unit and integration tests
+make test        # 88 unit and integration tests
 make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical
@@ -115,7 +133,7 @@ bootstrap confidence interval behind it, and the right-hand column says it in wo
 ## Where to find each submission item
 | Required | Where |
 |---|---|
-| Working solution and source code | this repo: `acuity/` (CLI `acuity run\|mutate\|report\|reproduce\|sample\|models`) |
+| Working solution and source code | this repo: `acuity/`, with a local app (`acuity ui`) and a CLI (`acuity run\|mutate\|report\|rescore\|reproduce\|sample\|models`) |
 | Setup instructions | [Run it](#run-it-no-api-key-needed) above, natively or with Docker |
 | Walkthrough video | linked on the submission page |
 | Sample outputs and findings | [`results/real/`](results/real) (Gemini Flash-Lite), [`results/flash/`](results/flash) (Gemini Flash spot check) and [`results/mock-demo/`](results/mock-demo): report, tasks, images, thresholds, frontier set; findings above |

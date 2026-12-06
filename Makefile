@@ -4,11 +4,14 @@ SEED ?= 2026
 REAL_MODELS ?= gemini-flash,gemini-flash-lite,gemma-4
 OUT ?= results/mock-demo
 
-.PHONY: install quick rescore docker-quick test demo mutate report reproduce real local sample docker-build docker-demo lint clean
+.PHONY: install ui docker-ui quick rescore docker-quick test demo mutate report reproduce real local sample docker-build docker-demo lint clean
 
 install:            ## install package + test deps (uses the Chromium Playwright downloads)
 	$(PY) -m pip install -e ".[dev]"
 	$(PY) -m playwright install chromium || true
+
+ui:                 ## open the local app at http://127.0.0.1:8765 (runs, live progress, reports, explorer)
+	acuity ui
 
 quick:              ## 1-minute taste: 2 capabilities on offline mock models -> results/quick/report/index.html
 	acuity run --seed $(SEED) --models mock-frontier,mock-small --capabilities gauge,screen_state --trials 14 --out results/quick
@@ -58,3 +61,6 @@ lint:
 
 clean:
 	rm -rf results/*_replay .pytest_cache
+
+docker-ui: docker-build     ## the local app inside the pinned image: open http://127.0.0.1:8765
+	docker run --rm -p 127.0.0.1:8765:8765 -v "$(PWD)/results:/app/results" -v "$(PWD)/cache:/app/cache" acuity acuity ui --host 0.0.0.0 --no-browser

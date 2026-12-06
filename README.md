@@ -15,26 +15,48 @@ needle stops 40 px short of the scale".
 in a browser (download the repo first, so the report can load its images).
 
 ## Setup
-Needs Python 3.10 or newer. Everything below works offline with no key; keys only matter for hosted models.
+You need Python 3.10 or newer and git. Nothing else, and no API key: every demo runs on offline mock models, and
+the real results are re-checked from cached replies. Playwright downloads its own Chromium (about 150 MB), which
+Acuity uses to draw every task and read it back.
 
-**1. Install** (macOS, Linux or Windows):
+**macOS or Linux**
 ```bash
 git clone https://github.com/RudranshPuthanwork/Acuity.git && cd Acuity
-python -m venv .venv
-source .venv/bin/activate                 # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"                   # the package, pytest and ruff
-python -m playwright install chromium     # the headless browser that renders every task
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+python -m playwright install chromium        # on Linux, add --with-deps if Chromium will not start
+acuity ui                                    # the app, at http://127.0.0.1:8765
 ```
-(`make install` does the last two steps.) For local Hugging Face weights also run `pip install -e ".[hf]"`.
 
-**2. Try it with no key** (about a minute, simulated models labelled MOCK):
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/RudranshPuthanwork/Acuity.git; cd Acuity
+py -m venv .venv; .venv\Scripts\activate
+pip install -e ".[dev]"
+python -m playwright install chromium
+acuity ui
+```
+
+**Docker** (pinned Chromium and fonts, nothing installed on your machine)
 ```bash
-acuity ui                                 # the app at http://127.0.0.1:8765; click "Run offline demo"
-acuity run --models mock-frontier,mock-small --capabilities gauge,screen_state --trials 14 --out results/quick
-acuity rescore --out results/real         # re-check our real Gemini run: keys, images, cached replies, scores, fits
+docker build -t acuity .
+docker run --rm -v "$PWD/results/quick:/app/results/quick" acuity     # 1-minute demo + rescore of the real run
+docker run --rm -p 127.0.0.1:8765:8765 acuity acuity ui --host 0.0.0.0 --no-browser    # the app
 ```
 
-**3. Plug in a model.** In the app: **Models and keys**. On the command line, name it with `--models`:
+Inside Docker, a model server on your computer is at `http://host.docker.internal:<port>`, not `localhost`.
+
+**Check that it works** (each step is offline):
+
+| Step | Command | What you should see |
+|---|---|---|
+| 1 | `acuity try --model python:examples/my_model.py` | one gauge task: `answer: 3.0 -> WRONG` (the template model answers 0) |
+| 2 | `acuity rescore --out results/real` | `340/340` on four checks, `thresholds match 17/17`, `RESCORED: every check passed` |
+| 3 | `make quick` (or the `acuity run` line it wraps in the `Makefile`) | a mock run in about a minute, report at `results/quick/report/index.html` |
+| 4 | `make test` | 95 tests pass |
+| 5 | `make mutate` | `19/19 mutants caught` in about a minute and a half |
+
+**Plug in a model.** In the app: **Models and keys**. On the command line, name it with `--models`:
 
 | Model | Name it | Setup |
 |---|---|---|
@@ -47,23 +69,20 @@ acuity rescore --out results/real         # re-check our real Gemini run: keys, 
 | OpenAI or a hosted OpenAI-compatible API | `openai:<model id>` | `OPENAI_API_KEY`, optional `ACUITY_OPENAI_BASE_URL` |
 | OpenRouter | `openrouter:<model id>` | `OPENROUTER_API_KEY` |
 
-Keys go in `.env` (copy [`.env.example`](.env.example); git ignores `.env`), or paste them in the app, which tests
-each key before saving it. Then:
+Then:
 ```bash
 acuity try --model python:examples/my_model.py                     # one sample task: reply, how it was read, right or wrong
 acuity run --models python:examples/my_model.py --out results/mine # the full eye exam; report in results/mine/report/
 ```
 Every reply is cached in `cache/responses.jsonl`, so a stopped run resumes and anyone can re-score it with no key.
 
-**4. Or use Docker** (pinned Chromium and fonts, nothing else to install):
-```bash
-docker build -t acuity .
-docker run --rm -v "$PWD/results/quick:/app/results/quick" acuity        # offline demo + rescore
-docker run --rm -p 127.0.0.1:8765:8765 acuity acuity ui --host 0.0.0.0 --no-browser   # the app
-```
-Inside Docker, a model server on your computer is at `http://host.docker.internal:<port>`, not `localhost`.
+**Keys for hosted models:** copy `.env.example` to `.env` and add a free `GEMINI_API_KEY`
+(https://aistudio.google.com/apikey), or paste the key in the app under **Models and keys**, where it is tested
+before it is saved. `.env` is git-ignored. Local models need no key: start Ollama or LM Studio and pick it in the app.
 
-**Check everything:** `make test` (95 tests), `make mutate` (19 planted generator bugs, each caught), `make rescore`.
+**If something fails:** "Executable doesn't exist" means Chromium is missing, so run
+`python -m playwright install chromium`. No `make` on Windows? Every target is one line in the `Makefile`, so run
+that line directly. Port 8765 taken? Use `acuity ui --port 8780`.
 
 ## Test your own vision model
 Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine,

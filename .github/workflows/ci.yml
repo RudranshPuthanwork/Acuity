@@ -14,5 +14,7 @@ jobs:
         run: |
           acuity run --seed 7 --trials 12 --reversals 4 --out results/ci
           ACUITY_REPLAY=1 acuity reproduce --out results/ci
+      - name: re-check the committed real runs with no key (answer keys, images, cached replies, scores, fits)
+        run: acuity rescore --out results/real && acuity rescore --out results/flash
       - uses: actions/upload-artifact@v4
         with: {name: ci-report, path: results/ci/report}

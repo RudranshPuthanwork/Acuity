@@ -83,6 +83,14 @@ check results without a key:  acuity rescore --out results/real""")
     s.add_argument("--theme", default="light")
     s.add_argument("--png", default="sample.png")
 
+    tr = sub.add_parser("try", help="ask one model one sample task and score the reply (check your own model works)")
+    tr.add_argument("--model", required=True, help="e.g. python:examples/my_model.py, hf:<id>, http:<url>, ollama:<id>")
+    tr.add_argument("--capability", default="gauge")
+    tr.add_argument("--knob", default=None)
+    tr.add_argument("--level", type=int, default=0)
+    tr.add_argument("--seed", type=int, default=1)
+    tr.add_argument("--json", action="store_true", help="print one JSON object (used by the app)")
+
     ui = sub.add_parser("ui", help="open the Acuity app in your browser (runs, live progress, reports, tasks)")
     ui.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 inside Docker")
     ui.add_argument("--port", type=int, default=8765)
@@ -152,6 +160,8 @@ check results without a key:  acuity rescore --out results/real""")
         print(json.dumps({"question": spec.question, "answer": spec.answer, "tolerance": spec.tolerance,
                           "rederived": cap.rederive(rnd.dom, spec.question),
                           "legibility": cap.legibility(spec, rnd.dom), "png": a.png}, indent=1))
+    elif a.cmd == "try":
+        return _try(a)
     elif a.cmd == "ui":
         from acuity.ui.server import serve
 
@@ -168,6 +178,44 @@ check results without a key:  acuity rescore --out results/real""")
         if a.check:
             _check_google()
     return 0
+
+
+def _try(a: argparse.Namespace) -> int:
+    """One task, one model, no gates: the quickest check that a model is wired up. Replies are cached."""
+    import base64
+    import time
+
+    from acuity import capabilities, models, scorer
+    from acuity.render import Renderer
+
+    out: dict = {"model": a.model}
+    try:
+        mdl = models.get(a.model, models.ResponseCache("cache/responses.jsonl"))
+        out["provider"] = mdl.provider
+        cap = capabilities.get(a.capability)
+        spec = cap.make_spec(random.Random(a.seed), cap.full_levels(a.knob, a.level), a.seed, "light")
+        with Renderer() as R:
+            png = R.render(cap.render_body(spec), "light", cap.width, cap.height).png
+        t0 = time.time()
+        raw = mdl.ask(png, spec.question)
+        parsed, ok = scorer.score(spec, raw)
+        out.update(ok=True, question=spec.question, answer=spec.answer, reply=raw, parsed=parsed, correct=ok,
+                   seconds=round(time.time() - t0, 2), cached=mdl.cache_hits > 0,
+                   image="data:image/png;base64," + base64.b64encode(png).decode())
+    except SystemExit as e:
+        out.update(ok=False, error=str(e))
+    except Exception as e:  # noqa: BLE001  (show the model's own error to the person wiring it up)
+        out.update(ok=False, error=f"{type(e).__name__}: {e}")
+    if a.json:
+        print("@@TRY" + json.dumps(out, default=str))
+    else:
+        if out["ok"]:
+            print(f"question: {out['question']}\nreply:    {out['reply']!r}\nparsed:   {out['parsed']!r}\n"
+                  f"answer:   {out['answer']!r}  ->  {'RIGHT' if out['correct'] else 'WRONG'}"
+                  f"  ({out['seconds']} s{', cached' if out['cached'] else ''})")
+        else:
+            print("could not get an answer:", out["error"])
+    return 0 if out["ok"] else 1
 
 
 def _check_google() -> None:

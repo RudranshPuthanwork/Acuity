@@ -12,6 +12,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+hf = ["transformers>=4.50", "torch>=2.3", "accelerate>=0.30"]
 
 [project.scripts]
 acuity = "acuity.cli:main"

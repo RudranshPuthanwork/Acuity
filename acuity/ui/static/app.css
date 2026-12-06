@@ -274,3 +274,11 @@ dialog::backdrop{background:rgba(24,24,27,.4)}
 .grid>.card,.split>.card{margin-top:0}
 td .row{flex-wrap:nowrap}
 td.small{white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--rs);padding:2px;background:var(--sunken);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:4px;font:500 13px var(--font);color:var(--muted);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+pre.snippet{margin:0;padding:12px 14px;background:var(--sunken);border:1px solid var(--border);border-radius:var(--rs);font:12.5px/1.6 var(--mono);color:var(--text);overflow-x:auto;white-space:pre}
+.tryres{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;margin-top:4px;align-items:start}
+.tryres img{width:100%;border:1px solid var(--border);border-radius:var(--rs);background:var(--sunken)}
+@media (max-width:700px){.tryres{grid-template-columns:1fr}}
+section.card{scroll-margin-top:120px}

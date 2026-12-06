@@ -101,24 +101,38 @@ class OpenAICompatible(VisionModel):
     llama.cpp server, Together, Fireworks, Ollama's /v1 endpoint and others. Point it with
     ACUITY_OPENAI_BASE_URL (default https://api.openai.com/v1) and OPENAI_API_KEY (optional for local servers)."""
     provider = "openai"
+    BASE_ENV, DEFAULT_BASE, KEY_ENV = "ACUITY_OPENAI_BASE_URL", "https://api.openai.com/v1", "OPENAI_API_KEY"
 
-    @staticmethod
-    def _base() -> str:
-        return os.environ.get("ACUITY_OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    @classmethod
+    def _base(cls) -> str:
+        return os.environ.get(cls.BASE_ENV, cls.DEFAULT_BASE).rstrip("/")
 
     def available(self) -> bool:
-        local = any(h in self._base() for h in ("localhost", "127.0.0.1", "0.0.0.0"))
-        return local or bool(os.environ.get("OPENAI_API_KEY"))
+        local = any(h in self._base() for h in ("localhost", "127.0.0.1", "0.0.0.0", "host.docker.internal"))
+        return local or bool(self.KEY_ENV and os.environ.get(self.KEY_ENV))
 
     def _call(self, image_png: bytes | None, prompt: str, meta: dict[str, Any] | None) -> str:
         content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
         if image_png:
             content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64(image_png)}})
         headers = {"content-type": "application/json"}
-        if os.environ.get("OPENAI_API_KEY"):
-            headers["Authorization"] = f"Bearer {os.environ['OPENAI_API_KEY']}"
+        if self.KEY_ENV and os.environ.get(self.KEY_ENV):
+            headers["Authorization"] = f"Bearer {os.environ[self.KEY_ENV]}"
         r = requests.post(self._base() + "/chat/completions", headers=headers,
                           json={"model": self.model_id, "temperature": 0,
                                 "messages": [{"role": "user", "content": content}]}, timeout=300)
         _check_429(r, self.name)
         return r.json()["choices"][0]["message"]["content"] or ""
+
+
+class LocalServer(OpenAICompatible):
+    """A model served on this computer through the OpenAI API: LM Studio (default address), vLLM, llama.cpp
+    server, Jan, or Ollama's /v1 endpoint. No key. Address: ACUITY_LOCAL_BASE_URL."""
+    provider = "local"
+    BASE_ENV, DEFAULT_BASE, KEY_ENV = "ACUITY_LOCAL_BASE_URL", "http://localhost:1234/v1", ""
+
+    def available(self) -> bool:
+        try:
+            return requests.get(self._base() + "/models", timeout=2).ok
+        except requests.RequestException:
+            return False

@@ -33,6 +33,7 @@ function setPicked(list) { try { localStorage.setItem(PICK_KEY, JSON.stringify(l
 const routes = { "": home, new: newRun, live, runs, compare, run, explore, models: modelsPage, settings: modelsPage };
 async function route() {
   clearInterval(POLL); POLL = null;
+  if ($("#zoom").open) $("#zoom").close();
   const [name, ...rest] = location.hash.replace(/^#\/?/, "").split("/");
   const nav = name === "run" || name === "compare" ? "runs" : name === "settings" ? "models" : (name || "home");
   $$(".tabsnav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === nav));
@@ -55,7 +56,7 @@ async function home() {
   const connected = provs.filter((p) => p.key || (p.name === "openai" && p.url));
   const own = rs.filter((r) => !META.protected.includes(r.name));
   const steps = [
-    { done: connected.length > 0, t: "Connect a model provider", p: connected.length ? `Connected: ${connected.map((p) => esc(p.title)).join(", ")}.` : "Paste a Google AI Studio, OpenAI, OpenRouter key, or point at Ollama. The key is tested before it is saved.", a: `<a class="btn sm" href="#/models">${connected.length ? "Manage" : "Add a key"}</a>` },
+    { done: connected.length > 0 || picked().length > 0, t: "Plug in your model", p: "A Python file with predict(image, question), local weights, an HTTP endpoint, Ollama or LM Studio, or a hosted API. Test it on one sample task first.", a: '<a class="btn sm" href="#/models/own">Plug in</a>' },
     { done: picked().length > 0 || connected.length > 0, t: "Choose models and difficulty knobs", p: "Pick from the provider's model list, then choose which capabilities and knobs to sweep.", a: '<a class="btn sm" href="#/new">Set up</a>' },
     { done: own.length > 0, t: "Watch the staircases and read the results", p: "Each knob gets harder after a right answer and easier after a wrong one, until it settles at the 50% point.", a: '<button class="btn sm" id="go-quick2">Try with mock models</button>' },
   ];
@@ -74,7 +75,7 @@ async function home() {
       <section class="card"><div class="chead"><div><h2>Recent runs</h2><p>Every run saved under <code>results/</code> on this machine.</p></div><a class="btn sm" href="#/runs">All runs</a></div>${runTable(rs.slice(0, 5))}</section>
     </div>
     <div class="stack">
-      <section class="card"><div class="chead"><div><h2>Evaluate your own model</h2><p>About 5 minutes per knob on a free-tier key.</p></div></div>
+      <section class="card"><div class="chead"><div><h2>Evaluate your own model</h2><p>Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine, before you deploy it.</p></div></div>
         <ol class="steps">${steps.map((s, i) => `<li class="${s.done ? "done" : ""}"><span class="num">${s.done ? "&#10003;" : i + 1}</span><div><b>${s.t}</b><p>${s.p}</p></div>${s.a}</li>`).join("")}</ol></section>
       ${ref ? `<section class="card"><div class="chead"><div><h2>Check these results yourself</h2><p>Recompute every answer key, image hash, cached reply, score and fit of run ${esc(ref.name)}. No key needed.</p></div></div>
         <div class="cbody row"><button class="btn" id="go-rescore">Rescore ${esc(ref.name)}</button>${d.rescore ? (d.rescore.ok ? '<span class="badge ok">Last rescore passed</span>' : '<span class="badge bad">Last rescore failed</span>') : '<span class="badge plain">Not rescored on this machine yet</span>'}</div></section>` : ""}
@@ -120,8 +121,8 @@ async function newRun() {
     <span class="main"><b>${esc(name)}</b><span class="small">${sub}</span></span><span class="side">${extra}</span></label>`;
   view.innerHTML = phead("New evaluation", "Each knob is swept on its own with an adaptive staircase. Every reply is cached, so a stopped run resumes where it left off.") +
   `<form id="f" novalidate>
-  <section class="card"><div class="chead"><div><h2>Models</h2><p>Models need a connected provider. Mock models are offline simulators with hidden thresholds, for trying the app.</p></div><a class="btn sm" href="#/models">Load models from a provider</a></div>
-    ${picks.length ? `<div class="sectionlabel" style="margin:12px 16px 4px">Picked from providers</div>${picks.map((p) => { const pv = provs.find((x) => x.name === p.provider); const ok = pv && (pv.key || p.provider === "ollama" || (p.provider === "openai" && pv.url));
+  <section class="card"><div class="chead"><div><h2>Models</h2><p>Models need a connected provider. Mock models are offline simulators with hidden thresholds, for trying the app.</p></div><div class="row"><a class="btn sm" href="#/models/own">Add your own model</a><a class="btn sm" href="#/models/local">Use a local model</a><a class="btn sm" href="#/models">Load models from a provider</a></div></div>
+    ${picks.length ? `<div class="sectionlabel" style="margin:12px 16px 4px">Your models</div>${picks.map((p) => { const pv = provs.find((x) => x.name === p.provider); const ok = OWN[p.provider] || (pv && (pv.key || pv.local || (p.provider === "openai" && pv.url)));
       return modelRow(`${p.provider}:${p.id}`, p.label || p.id, `${esc(pv ? pv.title : p.provider)} <span class="mono">${esc(p.id)}</span>${ok ? "" : ", key missing"}`, ok, `<button type="button" class="link small" data-unpick="${esc(p.provider + ":" + p.id)}">Remove</button>`, ok); }).join("")}` : ""}
     <div class="sectionlabel" style="margin:12px 16px 4px">Built in</div>
     ${builtins.map((m) => modelRow(m.name, m.name, `${esc(m.provider)} <span class="mono">${esc(m.id)}</span>${m.ready ? "" : `, needs ${esc(m.needs)}`}`, m.ready, m.mock ? '<span class="badge mock">Mock</span>' : m.ready ? '<span class="badge ok">Ready</span>' : '<span class="badge plain">Not connected</span>', m.mock && !anyReal)).join("")}
@@ -415,27 +416,32 @@ function explore() {
 
 // ------------------------------------------------------------------------------------------- models and keys
 const LOADED = {};  // provider -> model list from the last successful connect, for this page session
-const MONO = { google: "G", openai: "OA", openrouter: "OR", ollama: "OL" };
-async function modelsPage() {
+const MONO = { google: "G", openai: "OA", openrouter: "OR", ollama: "OL", local: "LM" };
+async function modelsPage(section) {
   const provs = await api("/api/providers");
-  view.innerHTML = phead("Models and keys", `Connect a provider, load the models your key can use, and pick the ones to evaluate. Keys are tested before they are saved to <code>.env</code> in <code>${esc(META.root)}</code>, which git ignores, and are only ever sent to that provider.`) +
-  `<section class="card"><div class="chead"><div><h2>Providers</h2></div></div>${provs.map(providerBlock).join("")}</section>
+  view.innerHTML = phead("Models and keys", `Plug in the vision model you built, a model running on this computer, or a hosted API. It lists the models it finds and you pick the ones to evaluate. Keys are tested before they are saved to <code>.env</code> in <code>${esc(META.root)}</code>, which git ignores, and are only ever sent to that provider.`) +
+  ownModelCard() +
+  `<section class="card" id="local"><div class="chead"><div><h2>Local models</h2><p>Test the model you will actually deploy, on your own machine. No key, and no image leaves this computer.</p></div></div>${provs.filter((p) => p.local).map(providerBlock).join("")}</section>
+  <section class="card"><div class="chead"><div><h2>Hosted APIs</h2><p>Models behind an API key.</p></div></div>${provs.filter((p) => !p.local).map(providerBlock).join("")}</section>
   <section class="card"><div class="chead"><div><h2>Picked for evaluation</h2><p>These appear first on the New evaluation page.</p></div><a class="btn sm primary" href="#/new">New evaluation</a></div><div id="pickedlist"></div></section>
   <section class="card"><div class="chead"><div><h2>Built-in models</h2><p>Short names used in the committed runs. Any other model works as <code>provider:model id</code>.</p></div></div>
   <div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Provider</th><th scope="col">Model id</th><th scope="col">Status</th></tr></thead><tbody>
   ${META.models.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.provider)}</td><td><span class="mono">${esc(m.id)}</span></td><td>${m.mock ? '<span class="badge mock">Mock, always ready</span>' : m.ready ? '<span class="badge ok">Ready</span>' : `<span class="badge plain">Needs ${esc(m.needs)}</span>`}</td></tr>`).join("")}
   </tbody></table></div></section>`;
   provs.forEach(bindProvider);
+  bindOwnModel();
   drawPicked();
+  if (section === "local" || section === "own") $("#" + section).scrollIntoView();
 }
 function providerBlock(p) {
   const on = p.key || (p.name === "openai" && p.url);
-  const status = on ? '<span class="badge ok">Key saved</span>' : p.name === "ollama" ? '<span class="badge plain">No key needed</span>' : '<span class="badge plain">Not connected</span>';
+  const status = p.local ? '<span class="badge plain">No key needed</span>' : on ? '<span class="badge ok">Key saved</span>' : '<span class="badge plain">Not connected</span>';
+  const dockerHint = p.local && p.in_docker ? " The app is running in Docker: use http://host.docker.internal instead of localhost." : "";
   return `<div class="prov" id="prov-${p.name}"><div class="logo" aria-hidden="true">${MONO[p.name]}</div><div><div class="row" style="gap:8px"><h3>${esc(p.title)}</h3>${status}</div><p class="desc">${esc(p.blurb)}</p>
     <form data-p="${p.name}" autocomplete="off">
       ${p.key_env ? `<div class="field"><label for="key-${p.name}">API key</label><div class="formrow"><input type="password" id="key-${p.name}" name="key" placeholder="${p.key ? `Saved (${esc(p.key)}). Paste a new key to replace it.` : "Paste your key"}" spellcheck="false"><button type="button" class="btn" data-show>Show</button></div></div>` : ""}
-      ${p.url_env ? `<div class="field"><label for="url-${p.name}">Server address</label><input type="url" id="url-${p.name}" name="url" placeholder="${esc(p.url || p.default_url)}" spellcheck="false"><p class="help">Leave empty for ${esc(p.url || p.default_url)}.</p></div>` : ""}
-      <div class="row"><button class="btn primary" type="submit">${on || p.name === "ollama" ? "Test and load models" : "Connect and load models"}</button>${p.key ? '<button class="btn danger" type="button" data-forget>Remove key</button>' : ""}<span class="result" data-result></span></div>
+      ${p.url_env ? `<div class="field"><label for="url-${p.name}">Server address</label><input type="url" id="url-${p.name}" name="url" placeholder="${esc(p.url || p.default_url)}" spellcheck="false"><p class="help">Leave empty for ${esc(p.url || p.default_url)}.${dockerHint}</p></div>` : ""}
+      <div class="row"><button class="btn primary" type="submit">${p.local ? "Test connection" : on ? "Test and load models" : "Connect and load models"}</button>${p.key ? '<button class="btn danger" type="button" data-forget>Remove key</button>' : ""}<span class="result" data-result></span></div>
     </form><div data-models>${LOADED[p.name] ? "" : ""}</div></div><div></div></div>`;
 }
 function bindProvider(p) {
@@ -453,7 +459,7 @@ function bindProvider(p) {
       LOADED[p.name] = r.models; META = await api("/api/meta");
       const vis = r.models.filter((m) => m.vision === true).length;
       toast(`${p.title} connected. ${plural(r.models.length, "model")} available.`);
-      await modelsPage();
+      await modelsPage(p.local ? "local" : undefined);
       $(`#prov-${p.name} [data-result]`).innerHTML = `<span class="pass">Connected.</span> <span class="muted">${plural(r.models.length, "model")}, ${vis} with image input.</span>`;
     } catch (err) { res.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
   };
@@ -465,7 +471,7 @@ function drawModelList(p, list) {
   const draw = () => {
     const pk = new Set(picked().map((x) => `${x.provider}:${x.id}`));
     const term = q.value.toLowerCase();
-    const shown = list.filter((m) => (!vis.checked || m.vision !== false && (m.vision === true || p.name === "openai" || p.name === "ollama")) && (m.id + " " + m.label).toLowerCase().includes(term)).slice(0, 300);
+    const shown = list.filter((m) => (!vis.checked || m.vision === true || (m.vision !== false && p.name !== "google" && p.name !== "openrouter" && !list.some((x) => x.vision === true))) && (m.id + " " + m.label).toLowerCase().includes(term)).slice(0, 300);
     rowsEl.innerHTML = shown.length ? shown.map((m) => `<label class="mrow"><input type="checkbox" value="${esc(m.id)}" ${pk.has(`${p.name}:${m.id}`) ? "checked" : ""}><span class="id" title="${esc(m.id)}">${esc(m.id)}</span>${m.free ? '<span class="badge ok">Free</span>' : ""}${m.vision === true ? '<span class="badge plain">Image input</span>' : ""}</label>`).join("") : '<div class="empty">No models match.</div>';
   };
   q.oninput = draw; vis.onchange = draw;
@@ -483,6 +489,53 @@ function drawPicked() {
   el.innerHTML = ps.length ? `<div class="tablewrap"><table><tbody>${ps.map((x) => `<tr><td><b>${esc(x.label || x.id)}</b><div class="small mono">${esc(x.provider)}:${esc(x.id)}</div></td><td class="n"><button class="btn sm" data-un="${esc(x.provider + ":" + x.id)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`
     : '<div class="empty"><b>No models picked yet</b>Connect a provider above, then tick models in its list.</div>';
   $$("[data-un]", el).forEach((b) => (b.onclick = () => { setPicked(picked().filter((x) => `${x.provider}:${x.id}` !== b.dataset.un)); drawPicked(); $$(".mrow input").forEach((i) => { const box = i.closest(".prov"); if (box && `${box.id.slice(5)}:${i.value}` === b.dataset.un) i.checked = false; }); }));
+}
+
+// ------------------------------------------------------------------------------------------- your own model
+const OWN = {
+  python: { tab: "Python file", label: "Path to a .py file or a module name", ph: "examples/my_model.py", def: "examples/my_model.py",
+    help: "The file defines <code>predict(image, question)</code>: <code>image</code> is a PIL image, return the answer as text. Replies are cached by the file's hash, so editing the file asks again.",
+    code: `from PIL import Image\n\ndef predict(image: Image.Image, question: str) -> str:\n    # call your model here\n    return my_model.generate(image, question)` },
+  hf: { tab: "Model weights", label: "Hugging Face model id or local folder", ph: "Qwen/Qwen2.5-VL-3B-Instruct or ./checkpoints/my-vlm", def: "",
+    help: 'Loaded on this computer with the transformers image-text-to-text pipeline. Install once: <code>pip install "acuity[hf]"</code>. Set <code>ACUITY_MODEL_VERSION</code> in <code>.env</code> when you retrain, so cached replies are not reused.',
+    code: `acuity run --models hf:./checkpoints/my-vlm --out results/mine` },
+  http: { tab: "HTTP endpoint", label: "Endpoint URL", ph: "http://127.0.0.1:9000/predict", def: "",
+    help: "Acuity sends one POST per task. Any language or server works. A working example: <code>python examples/http_model_server.py</code>.",
+    code: `POST {"image": "<base64 PNG>", "question": "...", "prompt": "..."}\n200  {"answer": 42}            (plain text also works)` },
+};
+function ownModelCard() {
+  return `<section class="card" id="own"><div class="chead"><div><h2>Your own model</h2><p>Test a vision model you built or fine-tuned, on your own machine, against tasks whose answers are proven by code.</p></div></div>
+    <div class="cbody"><div class="seg" role="tablist">${Object.entries(OWN).map(([k, o], i) => `<button type="button" role="tab" data-own="${k}" aria-selected="${i === 0}">${o.tab}</button>`).join("")}</div>
+    <form id="ownf" class="stack" style="margin-top:16px;max-width:760px" autocomplete="off">
+      <div class="field"><label for="ownid" id="ownlbl"></label><input type="text" id="ownid" spellcheck="false"><p class="help" id="ownhelp"></p></div>
+      <pre class="snippet" id="owncode"></pre>
+      <div class="row"><select id="owncap" aria-label="Sample task" style="width:auto">${META.capabilities.map((c) => `<option value="${c.name}">${esc(c.title)}</option>`).join("")}</select>
+        <button class="btn primary" type="submit">Test with a sample task</button><button class="btn" type="button" id="ownadd">Add to evaluation</button></div>
+      <div id="ownres"></div></form></div></section>`;
+}
+function bindOwnModel() {
+  let kind = "python";
+  const setKind = (k) => { kind = k; const o = OWN[k];
+    $$("[data-own]").forEach((b) => b.setAttribute("aria-selected", b.dataset.own === k));
+    $("#ownlbl").textContent = o.label; $("#ownid").placeholder = o.ph; $("#ownid").value = o.def; $("#ownhelp").innerHTML = o.help; $("#owncode").textContent = o.code; $("#ownres").innerHTML = ""; };
+  $$("[data-own]").forEach((b) => (b.onclick = () => setKind(b.dataset.own)));
+  setKind("python");
+  const name = () => { const v = $("#ownid").value.trim(); return v ? `${kind}:${v}` : ""; };
+  $("#ownf").onsubmit = async (e) => {
+    e.preventDefault(); const m = name(); const res = $("#ownres");
+    if (!m) { res.innerHTML = '<p class="err">Fill in the field above first.</p>'; return; }
+    res.innerHTML = '<p class="muted">Rendering a task and asking the model</p>';
+    try {
+      const r = await api("/api/try", { model: m, capability: $("#owncap").value });
+      if (!r.ok) { res.innerHTML = `<div class="result err">${esc(r.error)}</div>`; return; }
+      res.innerHTML = `<div class="tryres"><img src="${r.image}" alt="${esc(r.question)}"><div><div class="row" style="gap:8px"><span class="badge ok">Connected</span><span class="badge ${r.correct ? "ok" : "bad"}">${r.correct ? "Right" : "Wrong"}</span><span class="small">${r.seconds} s${r.cached ? ", from cache" : ""}</span></div>
+        <ul class="kv" style="margin-top:10px"><li><span class="small" style="width:90px;display:inline-block">Question</span><span>${esc(r.question)}</span></li><li><span class="small" style="width:90px;display:inline-block">Model said</span><span class="mono">${esc(r.reply)}</span></li><li><span class="small" style="width:90px;display:inline-block">Read as</span><span>${esc(r.parsed ?? "no usable answer")}</span></li><li><span class="small" style="width:90px;display:inline-block">Answer</span><span class="pass">${esc(r.answer)}</span></li></ul>
+        <p class="small" style="margin-top:8px">One right or wrong answer says little; the evaluation finds where it breaks. Add it and start an evaluation.</p></div></div>`;
+    } catch (err) { res.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  };
+  $("#ownadd").onclick = () => { const v = $("#ownid").value.trim(); if (!v) { toast("Fill in the field first."); return; }
+    const cur = picked().filter((x) => !(x.provider === kind && x.id === v)); cur.unshift({ provider: kind, id: v, label: v.split(/[\\/]/).pop() });
+    setPicked(cur); drawPicked(); toast("Added. It is ticked on the New evaluation page."); };
 }
 
 // ------------------------------------------------------------------------------------------- boot

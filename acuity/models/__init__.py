@@ -5,8 +5,9 @@ from __future__ import annotations
 import os
 
 from acuity.models.base import CacheMiss, ProviderUnavailable, QuotaExhausted, ResponseCache, VisionModel
+from acuity.models.custom import HFLocal, HTTPEndpoint, PythonAdapter
 from acuity.models.mock import MockModel
-from acuity.models.providers import GoogleAIStudio, Ollama, OpenAICompatible, OpenRouter
+from acuity.models.providers import GoogleAIStudio, LocalServer, Ollama, OpenAICompatible, OpenRouter
 
 # name: (class, default model id, env override, requests per minute kept under the free limit)
 MODELS: dict[str, tuple[type[VisionModel], str, str, float]] = {
@@ -23,12 +24,19 @@ BLIND_MODEL = {"real": "gemini-flash-lite", "mock": "mock-small"}
 
 
 # Any other model, without editing code: "<provider>:<model id>", e.g. openai:gpt-5-mini, google:gemini-3.8-pro,
-# openrouter:qwen/qwen3-vl:free, ollama:llava:13b. Requests per minute: ACUITY_RPM (default 10; 0 = no limit).
+# openrouter:qwen/qwen3-vl:free, ollama:llava:13b, local:<id from LM Studio / vLLM / llama.cpp>.
+# Your own model: python:my_model.py (defines predict(image, question)), hf:<id or folder>, http:<url>. Requests per minute: ACUITY_RPM (default 10; 0 = no limit).
 PROVIDERS: dict[str, type[VisionModel]] = {"google": GoogleAIStudio, "openrouter": OpenRouter, "ollama": Ollama,
-                                           "openai": OpenAICompatible}
+                                           "openai": OpenAICompatible, "local": LocalServer,
+                                           "python": PythonAdapter, "hf": HFLocal, "http": HTTPEndpoint}
+LOCAL_PROVIDERS = {"ollama", "local", "python", "hf", "http"}  # on your own machine: no rate limit
 KEY_HINT = {"google": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
             "ollama": "a running Ollama server (OLLAMA_HOST)",
-            "openai": "OPENAI_API_KEY, or ACUITY_OPENAI_BASE_URL pointing at a local server"}
+            "openai": "OPENAI_API_KEY, or ACUITY_OPENAI_BASE_URL pointing at a local server",
+            "local": "a running local server (ACUITY_LOCAL_BASE_URL, default http://localhost:1234/v1)",
+            "python": "a Python file or module with predict(image, question) -> str",
+            "hf": 'transformers installed: pip install "acuity[hf]"',
+            "http": "an http:// or https:// endpoint"}
 
 
 def _resolve(name: str) -> tuple[type[VisionModel], str, float]:
@@ -37,7 +45,8 @@ def _resolve(name: str) -> tuple[type[VisionModel], str, float]:
         return cls, (os.environ.get(env, default_id) if env else default_id), rpm
     prov, sep, model_id = name.partition(":")
     if sep and prov in PROVIDERS and model_id:
-        return PROVIDERS[prov], model_id, float(os.environ.get("ACUITY_RPM", "10"))
+        rpm = float(os.environ.get("ACUITY_RPM", "0" if prov in LOCAL_PROVIDERS else "10"))
+        return PROVIDERS[prov], model_id, rpm
     known = ", ".join(MODELS)
     raise SystemExit(f"unknown model {name!r}. Use one of: {known}; or <provider>:<model id> with provider in "
                      f"{', '.join(PROVIDERS)} (for example openai:gpt-5-mini).")

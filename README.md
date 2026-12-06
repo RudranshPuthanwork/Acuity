@@ -14,6 +14,28 @@ needle stops 40 px short of the scale".
 **See it without installing anything:** open [`results/real/report/index.html`](results/real/report/index.html) (real model) or [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html) (simulated)
 in a browser (download the repo first, so the report can load its images).
 
+## Test your own vision model
+Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine,
+before you deploy it. Three ways to plug it in, all cached, replayable and scored exactly like any other model:
+
+| Your model is | Plug it in as | What Acuity calls |
+|---|---|---|
+| Python code | `python:path/to/my_model.py` (or `python:my_package.module`) | `predict(image, question) -> str`, `image` a PIL image |
+| Weights on disk or on the Hugging Face Hub | `hf:./checkpoints/my-vlm` or `hf:<org>/<model>` | the transformers `image-text-to-text` pipeline (`pip install "acuity[hf]"`) |
+| A server, in any language | `http:http://127.0.0.1:9000/predict` | `POST {"image": "<base64 PNG>", "question": "...", "prompt": "..."}`, returns `{"answer": ...}` or plain text |
+
+```bash
+acuity try --model python:examples/my_model.py               # one sample task: the reply, how it was read, right or wrong
+acuity run --models python:examples/my_model.py --out results/mine     # the full eye exam
+python examples/http_model_server.py & acuity try --model http:http://127.0.0.1:9000/predict
+```
+[`examples/my_model.py`](examples/my_model.py) is a template (a naive baseline until you put your model in it) and
+[`examples/http_model_server.py`](examples/http_model_server.py) serves it over HTTP. In the app, **Models and
+keys > Your own model** does the same with a "Test with a sample task" button. Models already served locally work
+too: `ollama:qwen2.5vl:7b` (Ollama) and `local:<model id>` (LM Studio, vLLM, llama.cpp, any OpenAI-compatible
+server on this computer, `ACUITY_LOCAL_BASE_URL`). Replies are cached by the file's hash for `python:`, and by
+`ACUITY_MODEL_VERSION` for `hf:` and `http:`, so a retrained model is asked again rather than replayed.
+
 ## Open the app
 ```bash
 make install && acuity ui        # or: make ui. Opens http://127.0.0.1:8765
@@ -22,15 +44,17 @@ make docker-ui                   # the same app inside the pinned Docker image, 
 A local web app on top of the same pipeline, so nothing it shows can disagree with the CLI:
 - **Overview**: the real run's breaking points at a glance, recent runs, and one click for the offline demo or a
   no-key rescore.
-- **Models and keys**: paste a key for Google AI Studio, OpenAI (or any OpenAI-compatible server), OpenRouter or
-  Ollama; Acuity tests it by loading the provider's model list, saves it to `.env` only if it works, and you tick
-  the models to evaluate.
+- **Models and keys**: plug in your own model (Python file, weights, HTTP endpoint) and test it on one sample task;
+  connect a local model (Ollama, LM Studio, vLLM, llama.cpp) with no key; or paste a key for Google AI Studio,
+  OpenAI or OpenRouter, which is tested by loading the provider's model list and saved to `.env` only if it works.
 - **New evaluation**: pick models, capabilities and knobs; see how many API calls it costs.
 - **Live**: every staircase draws as it runs, next to the task the model was just shown and whether it got it right.
 - **Runs and Compare**: every run on this machine; tick two to compare models knob by knob on paired tasks.
 - **Run pages**: prescriptions with confidence intervals and findings; every task with its six gate results and
   the model's answer, its named mistake, the frontier set, and the full static report.
 - **Explorer**: turn any knob level by level and see the exact image, question and code-computed answer.
+
+![Models and keys: your own model, tested on one sample task](docs/img/app-settings.png)
 
 ![The Overview screen: where Gemini Flash-Lite stops seeing, knob by knob](docs/img/app-home.png)
 
@@ -53,11 +77,11 @@ Every report opens with these findings, written from the run's own numbers (also
 `report/findings.md`): where each model holds up, where it breaks early, and the most common named mistake per
 capability.
 
-## Test your own model
+## Any hosted model
 Any model with an API, without editing code: `--models <provider>:<model id>`.
 ```bash
 OPENAI_API_KEY=... acuity run --models openai:gpt-5-mini --out results/mine           # OpenAI
-ACUITY_OPENAI_BASE_URL=http://localhost:8000/v1 acuity run --models openai:my-vlm --out results/mine   # vLLM, LM Studio, llama.cpp
+acuity run --models local:my-vlm --out results/mine                # LM Studio, vLLM, llama.cpp on this computer
 acuity run --models google:gemini-3.8-pro,ollama:llava:13b --out results/compare    # several at once, paired tasks
 acuity run --models openai:gpt-5-mini --capabilities screen_table,screen_state --out results/agent   # just the agent skills
 ```
@@ -73,7 +97,7 @@ make install     # the package, test deps and Playwright's Chromium
 make ui          # the local app: runs, live progress, reports, explorer
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 89 unit and integration tests
+make test        # 95 unit and integration tests
 make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical

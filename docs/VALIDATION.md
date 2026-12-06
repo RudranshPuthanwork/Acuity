@@ -3,12 +3,13 @@
 Everything here can be regenerated from the repo with no API key. Logs are in [`results/logs/`](../results/logs).
 
 ## 1. Test suite
-`make test` runs 89 unit and integration tests. Log from the pinned Docker image:
+`make test` runs 95 unit and integration tests. Log from the pinned Docker image:
 [`results/logs/test_log.txt`](../results/logs/test_log.txt).
 
 | Test file | What it pins |
 |---|---|
 | `test_ui.py` | the local app's API: committed runs listed and labelled MOCK or real, task views carry all six gate results, files cannot be read outside `results/`, run names and inputs are checked, cross-site writes are refused; a provider key is saved only after it lists models, and is shown masked |
+| `test_custom_models.py` | your own model: the `python:` example answers and is cached and replayed, an edited file is asked again, a broken model fails at once with its own error, the `http:` request format, the `hf:` pipeline call |
 | `test_scorer.py` | strict answer parsing: JSON, bare numbers, code fences, hedges such as "40 or 45" scored wrong, tolerance edges, option labels |
 | `test_capabilities.py` | hand-checked answers for each capability; the independent solver agrees in every theme; every level of every knob, including the hardest, can produce a task that passes all gates; same seed gives the same bytes; a hand-broken spec fails `rederive`; the crossings knob is exact; exactly one button is disabled |
 | `test_staircase.py` | the logistic fit and the staircase recover known thresholds from simulated observers; never-failing models report no threshold; the knob filter |

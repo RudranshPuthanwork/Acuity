@@ -107,3 +107,28 @@ def test_connect_lists_models_and_saves_only_a_working_key(monkeypatch, tmp_path
     assert view["key"].endswith("1234") and "good-key" not in view["key"]
     server.forget_provider({"provider": "google"})
     assert "GEMINI_API_KEY" not in (tmp_path / ".env").read_text()
+
+
+def test_local_models_need_no_key_and_explain_when_nothing_runs(monkeypatch, tmp_path):
+    import requests
+
+    from acuity import models
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    tags = {"models": [{"name": "qwen2.5vl:7b", "details": {"families": ["qwen25vl"]}},
+                       {"name": "llava:13b", "details": {"families": ["llama", "clip"]}},
+                       {"name": "llama3.1:8b", "details": {"families": ["llama"]}}]}
+    monkeypatch.setattr(requests, "get", lambda url, **kw: _Resp(200, tags))
+    _, r = server.connect_provider({"provider": "ollama"})
+    assert r["ok"] and {m["id"] for m in r["models"] if m["vision"]} == {"qwen2.5vl:7b", "llava:13b"}
+    monkeypatch.setattr(requests, "get", lambda url, **kw: _Resp(200, {"data": [{"id": "qwen2.5-vl-7b-instruct"}]}))
+    _, r = server.connect_provider({"provider": "local", "url": "http://localhost:1234/v1"})
+    assert r["ok"] and r["models"][0]["id"] == "qwen2.5-vl-7b-instruct"
+    assert models.get("local:qwen2.5-vl-7b-instruct").provider == "local"
+
+    def down(url, **kw):
+        raise requests.ConnectionError("refused")
+    monkeypatch.setattr(requests, "get", down)
+    _, r = server.connect_provider({"provider": "ollama"})
+    assert not r["ok"] and "ollama pull qwen2.5vl:7b" in r["error"]
+    _, r = server.connect_provider({"provider": "local"})
+    assert not r["ok"] and "LM Studio" in r["error"]

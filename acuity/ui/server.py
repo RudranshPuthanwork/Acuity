@@ -31,7 +31,9 @@ STATIC = Path(__file__).parent / "static"
 ROOT = Path.cwd()
 RESULTS = ROOT / "results"
 PROTECTED = {"real", "flash", "mock-demo", "pilot", "mutation", "logs"}  # committed evidence: never overwritten
-KEYS = ["GEMINI_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ACUITY_OPENAI_BASE_URL", "OLLAMA_HOST"]
+KEYS = ["GEMINI_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ACUITY_OPENAI_BASE_URL", "OLLAMA_HOST",
+        "ACUITY_LOCAL_BASE_URL"]
+IN_DOCKER = Path("/.dockerenv").exists()
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 SPEC_FIELDS = {f.name for f in dataclasses.fields(TaskSpec)}
 
@@ -325,7 +327,11 @@ PROVIDER_INFO = {
     "openrouter": {"title": "OpenRouter", "key": "OPENROUTER_API_KEY", "url": None,
                    "blurb": "Hundreds of hosted models behind one key, including free vision models."},
     "ollama": {"title": "Ollama", "key": None, "url": "OLLAMA_HOST", "default_url": "http://localhost:11434",
-               "blurb": "Models running on this computer. No key needed."},
+               "local": True, "blurb": "Runs models on this computer. No key. Install from ollama.com, then for "
+                                        "example: ollama pull qwen2.5vl:7b"},
+    "local": {"title": "Local OpenAI-compatible server", "key": None, "url": "ACUITY_LOCAL_BASE_URL",
+              "default_url": "http://localhost:1234/v1", "local": True,
+              "blurb": "LM Studio, vLLM, llama.cpp server or Jan, serving a vision model on this computer. No key."},
 }
 _VISION_HINTS = ("vl", "vision", "llava", "gpt-4o", "gpt-4.1", "gpt-5", "o3", "o4", "gemma3", "gemma-3", "gemma4",
                  "moondream", "minicpm-v", "pixtral", "qwen2.5-vl", "qwen3-vl", "llama3.2-vision", "claude")
@@ -350,7 +356,8 @@ def providers_view() -> list[dict]:
         url = os.environ.get(info["url"]) if info["url"] else None
         out.append({"name": name, "title": info["title"], "blurb": info["blurb"], "key_env": info["key"],
                     "url_env": info["url"], "default_url": info.get("default_url"), "key": _mask(key), "url": url,
-                    "configured": bool(key) or (name == "ollama") or bool(url and name == "openai")})
+                    "local": info.get("local", False), "in_docker": IN_DOCKER,
+                    "configured": bool(key) or bool(url and name in ("openai", "local"))})
     return out
 
 
@@ -382,8 +389,8 @@ def list_provider_models(provider: str, key: str | None, url: str | None, timeou
                 free = m["id"].endswith(":free") or str((m.get("pricing") or {}).get("prompt")) in ("0", "0.0")
                 out.append({"id": m["id"], "label": m.get("name") or m["id"], "vision": True, "free": free})
             return out
-        if provider == "openai":
-            base = (url or PROVIDER_INFO["openai"]["default_url"]).rstrip("/")
+        if provider in ("openai", "local"):
+            base = (url or PROVIDER_INFO[provider]["default_url"]).rstrip("/")
             r = requests.get(base + "/models", headers={"Authorization": f"Bearer {key}"} if key else {},
                              timeout=timeout)
             if r.status_code in (401, 403):
@@ -399,14 +406,30 @@ def list_provider_models(provider: str, key: str | None, url: str | None, timeou
                 fam = " ".join((m.get("details") or {}).get("families") or [])
                 vis = True if ("clip" in fam or "mllama" in fam) else _looks_vision(m["name"])
                 out.append({"id": m["name"], "label": m["name"], "vision": vis})
+            if not out:
+                raise ValueError("Ollama is running but has no models yet. Pull a vision model, for example: "
+                                 "ollama pull qwen2.5vl:7b")
             return out
     except requests.ConnectionError as e:
-        raise ValueError(f"Could not reach {provider}: is the address right and the server running?") from e
+        raise ValueError(_unreachable(provider, url)) from e
     except requests.Timeout as e:
         raise ValueError(f"{provider} did not answer within {timeout:.0f} seconds.") from e
     except requests.HTTPError as e:
         raise ValueError(f"{provider} answered with HTTP {e.response.status_code}.") from e
     raise ValueError("Unknown provider.")
+
+
+def _unreachable(provider: str, url: str | None) -> str:
+    base = url or PROVIDER_INFO.get(provider, {}).get("default_url") or provider
+    docker = (" Inside Docker, use http://host.docker.internal instead of localhost."
+              if IN_DOCKER and ("localhost" in base or "127.0.0.1" in base) else "")
+    if provider == "ollama":
+        return (f"Nothing is answering at {base}. Start Ollama (install it from ollama.com), then pull a vision "
+                f"model: ollama pull qwen2.5vl:7b.{docker}")
+    if provider == "local":
+        return (f"Nothing is answering at {base}. Start your server: in LM Studio, load a vision model and turn on "
+                f"the server in the Developer tab; for vLLM or llama.cpp, use its address ending in /v1.{docker}")
+    return f"Could not reach {base}. Check the address and your connection."
 
 
 def connect_provider(body: dict) -> tuple[int, dict]:
@@ -442,6 +465,26 @@ def forget_provider(body: dict) -> tuple[int, dict]:
         if env:
             _save_key(env, "")
     return 200, {"providers": providers_view()}
+
+
+def try_model(body: dict) -> tuple[int, dict]:
+    """Ask one model one sample task in a subprocess (so a broken user model cannot take the app down)."""
+    model = str(body.get("model", "")).strip()
+    if not model or len(model) > 400 or "\n" in model:
+        return 400, {"error": "Name a model, for example python:examples/my_model.py"}
+    cap = body.get("capability") or "gauge"
+    if cap not in capabilities.REGISTRY:
+        return 400, {"error": "Unknown capability."}
+    try:
+        r = subprocess.run([sys.executable, "-m", "acuity.cli", "try", "--model", model, "--capability", cap,
+                            "--seed", str(int(body.get("seed", 1))), "--json"], cwd=ROOT, capture_output=True,
+                           text=True, timeout=900, check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    except subprocess.TimeoutExpired:
+        return 200, {"ok": False, "error": "The model did not answer within 15 minutes."}
+    line = next((ln for ln in r.stdout.splitlines() if ln.startswith("@@TRY")), None)
+    if not line:
+        return 200, {"ok": False, "error": (r.stderr or r.stdout)[-600:] or "No answer."}
+    return 200, json.loads(line[5:])
 
 
 # ------------------------------------------------------------------------------------------------ http
@@ -521,6 +564,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, JOBS[m.group(1)].view(10**9))
         if path == "/api/sample":
             return self._json(*sample(body))
+        if path == "/api/try":
+            return self._json(*try_model(body))
         if path == "/api/providers/connect":
             return self._json(*connect_provider(body))
         if path == "/api/providers/forget":

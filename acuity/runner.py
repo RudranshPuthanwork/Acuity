@@ -41,6 +41,12 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                              f"or try it offline first with --models mock-frontier,mock-small.")
     any_real = any(not models.is_mock(n) for n in model_names)
     blind_name = blind or models.BLIND_MODEL["real" if any_real else "mock"]
+    if not blind and any_real and os.environ.get("ACUITY_REPLAY") != "1" and not models.get(blind_name).available():
+        # No Gemini key (for example, testing only your own local model): ask a text-capable model under test,
+        # and fall back to the offline stand-in only if there is none. run.json records which model was used.
+        text_ok = {"google", "openai", "openrouter", "ollama", "local"}
+        blind_name = next((n for n in model_names if models.get(n).provider in text_ok), "mock-small")
+        log(f"needs_image gate: {models.BLIND_MODEL['real']} has no key, so {blind_name} answers the text-only check")
     blind_model = models.get(blind_name, cache)
 
     # Machine-readable progress for the GUI (`acuity ui`): one "@@{json}" line per event when ACUITY_EVENTS=1.

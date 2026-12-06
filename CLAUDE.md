@@ -41,8 +41,9 @@ acuity/models/            base.py (cache, replay, rate limit), providers.py (Goo
 acuity/staircase.py       1-up/1-down staircase, logistic MLE fit, bootstrap CI
 acuity/runner.py          model x capability x knob staircases; writes tasks/trials/thresholds/gates/frontier
 acuity/mutation.py        19 injected generator bugs; each must be caught by its designed gate
+acuity/rescore.py         re-check a saved run (keys, image hashes, cached replies, scores, fits) with no key
 acuity/report.py          static HTML report (prescriptions, curves, validation, gallery, frontier, variation)
-acuity/cli.py             `acuity run|mutate|report|reproduce|sample|models`
+acuity/cli.py             `acuity run|mutate|report|rescore|reproduce|sample|models`
 results/                  committed outputs: mock-demo/, mutation/, real/ (from cached real runs)
 ```
 

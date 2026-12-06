@@ -10,3 +10,4 @@ sample.png
 *.egg-info/
 results/*/mut_tmp/
 results/quick/
+results/*/rescore.json

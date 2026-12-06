@@ -112,6 +112,9 @@ def main(argv: list[str] | None = None) -> int:
         diffs = compare_manifests(out / "manifest.json", tmp / "manifest.json")
         if diffs:
             print(f"REPRODUCE FAILED: {len(diffs)} files differ, e.g. {diffs[:5]}")
+            print("Re-rendering is byte-identical only inside the Docker image or on the machine that made the run "
+                  "(fonts and Chromium differ). To check this run anywhere without re-rendering, run: "
+                  f"acuity rescore --out {out.as_posix()}")
             return 1
         n = len(json.loads((out / "manifest.json").read_text()))
         print(f"REPRODUCED: all {n} output files byte-identical (0 API calls, replayed from cache)")

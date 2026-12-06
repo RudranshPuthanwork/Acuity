@@ -1,0 +1,28 @@
+{
+ "counting": {
+  "accepted": 80,
+  "candidates": 80,
+  "rejected": 0,
+  "rejected_by_gate": {
+   "legibility": 0,
+   "look_invariant": 0,
+   "needs_image": 0,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ },
+ "gauge": {
+  "accepted": 60,
+  "candidates": 62,
+  "rejected": 2,
+  "rejected_by_gate": {
+   "legibility": 0,
+   "look_invariant": 0,
+   "needs_image": 2,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ }
+}

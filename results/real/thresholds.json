@@ -1,0 +1,156 @@
+[
+ {
+  "accuracy": 0.55,
+  "capability": "gauge",
+  "ci_level": [
+   1.3,
+   3.6
+  ],
+  "ci_value": [
+   26.0,
+   80.0
+  ],
+  "knob": "divisions",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 13,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 2.55,
+  "threshold_value": 45.5,
+  "trials": 20,
+  "unit": "divisions"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "gauge",
+  "ci_level": [
+   0.95,
+   2.8
+  ],
+  "ci_value": [
+   1.95,
+   9.0
+  ],
+  "knob": "label_every",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 14,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 1.7,
+  "threshold_value": 4.1,
+  "trials": 20,
+  "unit": "majors"
+ },
+ {
+  "accuracy": 0.6,
+  "capability": "gauge",
+  "ci_level": [
+   5.0,
+   6.65
+  ],
+  "ci_value": [
+   80.0,
+   113.0
+  ],
+  "knob": "needle_gap",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 10,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 5.6,
+  "threshold_value": 92.0,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.45,
+  "capability": "counting",
+  "ci_level": [
+   0.2,
+   0.75
+  ],
+  "ci_value": [
+   3.4,
+   4.5
+  ],
+  "knob": "count",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 15,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 0.5,
+  "threshold_value": 4.0,
+  "trials": 20,
+  "unit": "items"
+ },
+ {
+  "accuracy": 0.35,
+  "capability": "counting",
+  "ci_level": [
+   -0.25,
+   0.25
+  ],
+  "ci_value": [
+   0.0,
+   0.025
+  ],
+  "knob": "overlap",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 14,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 0.05,
+  "threshold_value": 0.005000000000000001,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.45,
+  "capability": "counting",
+  "ci_level": [
+   -0.45,
+   1.45
+  ],
+  "ci_value": [
+   72.0,
+   180.0
+  ],
+  "knob": "similarity",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 13,
+  "slope": 0.8,
+  "status": "converged",
+  "threshold_level": 0.45,
+  "threshold_value": 139.5,
+  "trials": 20,
+  "unit": "deg"
+ },
+ {
+  "accuracy": 0.15,
+  "capability": "counting",
+  "ci_level": [
+   -0.85,
+   -0.15
+  ],
+  "ci_value": [
+   40.0,
+   40.0
+  ],
+  "knob": "item_size",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 6,
+  "slope": 0.25,
+  "status": "max_trials",
+  "threshold_level": -0.4,
+  "threshold_value": 40.0,
+  "trials": 20,
+  "unit": "px"
+ }
+]

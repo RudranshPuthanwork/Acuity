@@ -1,0 +1,29 @@
+{
+ "accepted_tasks": 140,
+ "blind_model": "gemini-flash-lite",
+ "cache_hits": {
+  "gemini-flash-lite": 118,
+  "gemma-4": 3
+ },
+ "calls_sent": {
+  "gemini-flash-lite": 22,
+  "gemma-4": 0
+ },
+ "capabilities": [
+  "gauge",
+  "counting"
+ ],
+ "dropped_models": {
+  "gemma-4": "gauge/divisions: gemma-4: still failing after 12 attempts; last error: gemma-4: 503 {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+ },
+ "frontier_tasks": 78,
+ "knobs": null,
+ "max_trials": 20,
+ "mock": false,
+ "models": [
+  "gemini-flash-lite",
+  "gemma-4"
+ ],
+ "reversals": 8,
+ "seed": 2026
+}

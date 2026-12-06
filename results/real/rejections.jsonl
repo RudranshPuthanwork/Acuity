@@ -1,0 +1,2 @@
+{"capability": "gauge", "details": {"needs_image": "blind answer={\"answer\": 73}"}, "failed": ["needs_image"], "knobs": {"divisions": 2, "label_every": 0, "needle_gap": 0}, "task_id": "0f2d821e691f323d"}
+{"capability": "gauge", "details": {"needs_image": "blind answer={\"answer\": 44}"}, "failed": ["needs_image"], "knobs": {"divisions": 1, "label_every": 0, "needle_gap": 0}, "task_id": "339bf164de2476a5"}

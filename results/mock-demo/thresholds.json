@@ -306,5 +306,445 @@
   "threshold_value": 29.8,
   "trials": 20,
   "unit": "px"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "arrows",
+  "ci_level": [
+   3.25,
+   4.2
+  ],
+  "ci_value": [
+   13.75,
+   16.8
+  ],
+  "knob": "n_nodes",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 12,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 3.75,
+  "threshold_value": 15.25,
+  "trials": 20,
+  "unit": "boxes"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   1.25,
+   2.05
+  ],
+  "ci_value": [
+   7.75,
+   10.149999999999999
+  ],
+  "knob": "n_nodes",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 16,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 1.7,
+  "threshold_value": 9.1,
+  "trials": 20,
+  "unit": "boxes"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   2.95,
+   3.45
+  ],
+  "ci_value": [
+   2.95,
+   3.9000000000000004
+  ],
+  "knob": "crossings",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 13,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 3.15,
+  "threshold_value": 3.3,
+  "trials": 20,
+  "unit": "crossings"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   1.1,
+   2.55
+  ],
+  "ci_value": [
+   1.1,
+   2.55
+  ],
+  "knob": "crossings",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 11,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 1.85,
+  "threshold_value": 1.85,
+  "trials": 20,
+  "unit": "crossings"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   2.1,
+   2.9
+  ],
+  "ci_value": [
+   0.263,
+   0.367
+  ],
+  "knob": "curvature",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 12,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 2.5,
+  "threshold_value": 0.315,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   0.2,
+   1.7
+  ],
+  "ci_value": [
+   0.024,
+   0.211
+  ],
+  "knob": "curvature",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 13,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 0.95,
+  "threshold_value": 0.11399999999999999,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "arrows",
+  "ci_level": [
+   2.0,
+   3.1
+  ],
+  "ci_value": [
+   6.9,
+   9.0
+  ],
+  "knob": "arrowhead_px",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 13,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 2.45,
+  "threshold_value": 8.1,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "arrows",
+  "ci_level": [
+   0.85,
+   2.0
+  ],
+  "ci_value": [
+   9.0,
+   11.45
+  ],
+  "knob": "arrowhead_px",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 15,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 1.45,
+  "threshold_value": 10.1,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "screen_table",
+  "ci_level": [
+   3.25,
+   3.95
+  ],
+  "ci_value": [
+   19.0,
+   21.8
+  ],
+  "knob": "rows",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 13,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 3.6,
+  "threshold_value": 20.4,
+  "trials": 20,
+  "unit": "rows"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "screen_table",
+  "ci_level": [
+   1.4,
+   2.7
+  ],
+  "ci_value": [
+   11.6,
+   16.8
+  ],
+  "knob": "rows",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 9,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 2.05,
+  "threshold_value": 14.2,
+  "trials": 20,
+  "unit": "rows"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "screen_table",
+  "ci_level": [
+   2.9,
+   3.4
+  ],
+  "ci_value": [
+   2.9,
+   3.4
+  ],
+  "knob": "id_similarity",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 14,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 3.15,
+  "threshold_value": 3.15,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.4,
+  "capability": "screen_table",
+  "ci_level": [
+   -1.0,
+   1.55
+  ],
+  "ci_value": [
+   0.0,
+   1.55
+  ],
+  "knob": "id_similarity",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 11,
+  "slope": 1.4,
+  "status": "converged",
+  "threshold_level": 0.3,
+  "threshold_value": 0.3,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.6,
+  "capability": "screen_table",
+  "ci_level": [
+   1.15,
+   2.25
+  ],
+  "ci_value": [
+   1.15,
+   2.0
+  ],
+  "knob": "row_guides",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 14,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 1.65,
+  "threshold_value": 1.65,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "screen_table",
+  "ci_level": [
+   0.05,
+   1.2
+  ],
+  "ci_value": [
+   0.05,
+   1.2
+  ],
+  "knob": "row_guides",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 13,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 0.75,
+  "threshold_value": 0.75,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "screen_state",
+  "ci_level": [
+   3.2,
+   3.8
+  ],
+  "ci_value": [
+   0.736,
+   0.784
+  ],
+  "knob": "disabled_subtlety",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 14,
+  "slope": 0.25,
+  "status": "converged",
+  "threshold_level": 3.5,
+  "threshold_value": 0.76,
+  "trials": 20,
+  "unit": "opacity"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "screen_state",
+  "ci_level": [
+   1.65,
+   2.55
+  ],
+  "ci_value": [
+   0.578,
+   0.6749999999999999
+  ],
+  "knob": "disabled_subtlety",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 14,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 2.2,
+  "threshold_value": 0.64,
+  "trials": 20,
+  "unit": "opacity"
+ },
+ {
+  "accuracy": 0.55,
+  "capability": "screen_state",
+  "ci_level": [
+   2.3,
+   3.7
+  ],
+  "ci_value": [
+   7.3,
+   9.4
+  ],
+  "knob": "n_buttons",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 12,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 2.8,
+  "threshold_value": 7.8,
+  "trials": 20,
+  "unit": "buttons"
+ },
+ {
+  "accuracy": 0.5,
+  "capability": "screen_state",
+  "ci_level": [
+   1.0,
+   1.95
+  ],
+  "ci_value": [
+   5.0,
+   6.9
+  ],
+  "knob": "n_buttons",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 13,
+  "slope": 0.4,
+  "status": "converged",
+  "threshold_level": 1.45,
+  "threshold_value": 5.9,
+  "trials": 20,
+  "unit": "buttons"
+ },
+ {
+  "accuracy": 0.6,
+  "capability": "screen_state",
+  "ci_level": [
+   0.7,
+   3.0
+  ],
+  "ci_value": [
+   0.7,
+   2.0
+  ],
+  "knob": "style_mix",
+  "mock": true,
+  "model": "mock-frontier",
+  "reversals": 13,
+  "slope": 1.4,
+  "status": "converged",
+  "threshold_level": 1.7,
+  "threshold_value": 1.7,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.4,
+  "capability": "screen_state",
+  "ci_level": [
+   -0.5,
+   0.85
+  ],
+  "ci_value": [
+   0.0,
+   0.85
+  ],
+  "knob": "style_mix",
+  "mock": true,
+  "model": "mock-small",
+  "reversals": 12,
+  "slope": 0.6,
+  "status": "converged",
+  "threshold_level": 0.25,
+  "threshold_value": 0.25,
+  "trials": 20,
+  "unit": ""
  }
 ]

@@ -1,19 +1,24 @@
 {
- "accepted_tasks": 242,
+ "accepted_tasks": 540,
  "blind_model": "mock-small",
  "cache_hits": {
   "mock-frontier": 0,
   "mock-small": 0
  },
  "calls_sent": {
-  "mock-frontier": 140,
-  "mock-small": 140
+  "mock-frontier": 340,
+  "mock-small": 340
  },
  "capabilities": [
   "gauge",
-  "counting"
+  "counting",
+  "arrows",
+  "screen_table",
+  "screen_state"
  ],
- "frontier_tasks": 102,
+ "dropped_models": {},
+ "frontier_tasks": 221,
+ "knobs": null,
  "max_trials": 30,
  "mock": true,
  "models": [

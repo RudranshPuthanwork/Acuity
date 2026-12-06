@@ -14,6 +14,57 @@ needle stops 40 px short of the scale".
 **See it without installing anything:** open [`results/real/report/index.html`](results/real/report/index.html) (real model) or [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html) (simulated)
 in a browser (download the repo first, so the report can load its images).
 
+## Setup
+Needs Python 3.10 or newer. Everything below works offline with no key; keys only matter for hosted models.
+
+**1. Install** (macOS, Linux or Windows):
+```bash
+git clone https://github.com/RudranshPuthanwork/Acuity.git && cd Acuity
+python -m venv .venv
+source .venv/bin/activate                 # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"                   # the package, pytest and ruff
+python -m playwright install chromium     # the headless browser that renders every task
+```
+(`make install` does the last two steps.) For local Hugging Face weights also run `pip install -e ".[hf]"`.
+
+**2. Try it with no key** (about a minute, simulated models labelled MOCK):
+```bash
+acuity ui                                 # the app at http://127.0.0.1:8765; click "Run offline demo"
+acuity run --models mock-frontier,mock-small --capabilities gauge,screen_state --trials 14 --out results/quick
+acuity rescore --out results/real         # re-check our real Gemini run: keys, images, cached replies, scores, fits
+```
+
+**3. Plug in a model.** In the app: **Models and keys**. On the command line, name it with `--models`:
+
+| Model | Name it | Setup |
+|---|---|---|
+| Your own Python code | `python:path/to/my_model.py` | define `predict(image, question) -> str` (template: [`examples/my_model.py`](examples/my_model.py)) |
+| Your own weights | `hf:./checkpoints/my-vlm` or `hf:<org>/<model>` | `pip install -e ".[hf]"` |
+| Your own server | `http:http://127.0.0.1:9000/predict` | POST `{"image": <base64 PNG>, "question", "prompt"}`, reply `{"answer": ...}` |
+| Ollama | `ollama:qwen2.5vl:7b` | install Ollama, then `ollama pull qwen2.5vl:7b` |
+| LM Studio, vLLM, llama.cpp | `local:<model id>` | start its server; address in `ACUITY_LOCAL_BASE_URL` (default `http://localhost:1234/v1`) |
+| Gemini, Gemma | `gemini-flash-lite`, or `google:<model id>` | `GEMINI_API_KEY` (free at aistudio.google.com/apikey) |
+| OpenAI or a hosted OpenAI-compatible API | `openai:<model id>` | `OPENAI_API_KEY`, optional `ACUITY_OPENAI_BASE_URL` |
+| OpenRouter | `openrouter:<model id>` | `OPENROUTER_API_KEY` |
+
+Keys go in `.env` (copy [`.env.example`](.env.example); git ignores `.env`), or paste them in the app, which tests
+each key before saving it. Then:
+```bash
+acuity try --model python:examples/my_model.py                     # one sample task: reply, how it was read, right or wrong
+acuity run --models python:examples/my_model.py --out results/mine # the full eye exam; report in results/mine/report/
+```
+Every reply is cached in `cache/responses.jsonl`, so a stopped run resumes and anyone can re-score it with no key.
+
+**4. Or use Docker** (pinned Chromium and fonts, nothing else to install):
+```bash
+docker build -t acuity .
+docker run --rm -v "$PWD/results/quick:/app/results/quick" acuity        # offline demo + rescore
+docker run --rm -p 127.0.0.1:8765:8765 acuity acuity ui --host 0.0.0.0 --no-browser   # the app
+```
+Inside Docker, a model server on your computer is at `http://host.docker.internal:<port>`, not `localhost`.
+
+**Check everything:** `make test` (95 tests), `make mutate` (19 planted generator bugs, each caught), `make rescore`.
+
 ## Test your own vision model
 Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine,
 before you deploy it. Three ways to plug it in, all cached, replayable and scored exactly like any other model:

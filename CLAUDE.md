@@ -4,7 +4,7 @@ Acuity is our entry for the Innodata AI Hackathon, Challenge 02 "Visual Task Fac
 vision models: it generates synthetic visual tasks with answers proven correct, then turns ONE difficulty knob
 up at a time with an adaptive staircase until each model breaks, and reports that breaking point (its
 "prescription"). Judging: Working Implementation 25%, Accuracy & Validation 25%, Meaningful Variation 20%,
-Originality & Engineering 15%, Practical Impact & Clarity 15%. Deadline: submit Sun 6 Dec 2026, 13:00 IST.
+Originality & Engineering 15%, Practical Impact & Clarity 15%. Deadline: submit Sun 6 Dec 2026, 23:59 IST via the Participant Dashboard (video optional).
 
 ## Non-negotiable rules
 1. **No model ever writes an answer.** `Capability.answer(spec)` computes ground truth from the spec in plain

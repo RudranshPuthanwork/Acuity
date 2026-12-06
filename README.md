@@ -18,7 +18,7 @@ make mutate      # inject 19 generator bugs, show each one is caught
 make reproduce   # replay from cache with no keys; every output file byte-identical
 ```
 Real models (free tier): put `GEMINI_API_KEY` in `.env` (see `.env.example`), then `make real`.
-Docker: `make docker-demo`. Build playbook for the remaining work: [`docs/CLAUDE_CODE_PROMPTS.md`](docs/CLAUDE_CODE_PROMPTS.md).
+Technical explanation: [`docs/TECHNICAL.md`](docs/TECHNICAL.md). Docker: `make docker-demo`. Build playbook for the remaining work: [`docs/CLAUDE_CODE_PROMPTS.md`](docs/CLAUDE_CODE_PROMPTS.md).
 
 ## How it works
 1. **Spec**: a seeded generator writes a JSON scene spec (data + knob levels).

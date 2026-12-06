@@ -25,32 +25,50 @@ discriminate rather than reject everything. Full table: [`results/mutation/mutat
 
 | Check | Real run (`results/real`) | Mock demo (`results/mock-demo`) |
 |---|---|---|
-| answer keys recomputed from their specs by `answer()` | 340 / 340 | RESCORE_MOCK_KEYS |
-| saved images match the hash recorded at validation | 340 / 340 | RESCORE_MOCK_KEYS |
+| answer keys recomputed from their specs by `answer()` | 340 / 340 | 493 / 493 |
+| saved images match the hash recorded at validation | 340 / 340 | 493 / 493 |
 | model replies found in `cache/responses.jsonl` under their key | 340 / 340 | mock models are not cached |
-| replies re-parsed and re-scored to the same result | 340 / 340 | RESCORE_MOCK_SCORES |
-| staircases refitted to the same status, threshold and CI | 17 / 17 | RESCORE_MOCK_FITS |
+| replies re-parsed and re-scored to the same result | 340 / 340 | 683 / 683 |
+| staircases refitted to the same status, threshold and CI | 17 / 17 | 34 / 34 |
 
 The Gemini Flash spot check (`results/flash`) passes all five checks too (18 / 18 and 1 / 1).
 
 `make reproduce` goes further: it re-renders and re-runs the whole pipeline from the cache and compares every
-output file's SHA-256 with `manifest.json`. Inside the Docker image the mock demo reproduces REPRO_FILES files
+output file's SHA-256 with `manifest.json`. Inside the Docker image the mock demo reproduces all 706 output files
 byte-identically ([`results/logs/docker_reproduce.txt`](../results/logs/docker_reproduce.txt)). It is
 byte-identical only inside Docker or on the machine that made the run, because fonts and Chromium differ between
 operating systems and the cache is keyed by exact image bytes. The real runs were made on Windows, which is why
 `rescore` exists.
 
 ## 4. Execution metrics
-| Run | Candidates generated | Shipped (all 6 gates) | Model answers | API calls sent | Frontier tasks |
+| Run | Models | Candidates generated | Shipped (all 6 gates) | Model answers | Frontier tasks |
 |---|---|---|---|---|---|
-METRICS_ROWS
+| `results/real` | Gemini 3.5 Flash-Lite (Gemma 4 dropped: 503) | 388 | 340 (88%) | 340 | 116 |
+| `results/flash` | Gemini 3.8 Flash, one knob | 19 | 18 | 18 | 8 |
+| `results/mock-demo` (MOCK) | 2 simulated models | 550 | 493 (90%) | 683 | 207 |
+
+Every real answer is in `cache/responses.jsonl`; the final real run sent 79 new calls and took 261 from the cache
+of the earlier, quota-interrupted attempt. Staircase accuracy on the mock demo, where the true breaking points
+are known: the estimate is on average **0.24 levels** from the hidden threshold, and the hidden threshold lies
+inside the 90% CI for **30 of 33** fitted knobs.
 
 Rejections by gate (every rejection and its reason is in `rejections.jsonl`):
 
-GATE_ROWS
+| Gate | Real | Mock demo |
+|---|---|---|
+| `rederive` | 0 | 0 |
+| `legibility` | 29 | 43 |
+| `unambiguous` | 0 | 0 |
+| `needs_image` | 20 | 12 |
+| `look_invariant` | 0 | 0 |
+| `not_duplicate` | 0 | 2 |
 
-Wall-clock times on a 4-core cloud machine: `make quick` about 1 minute; Docker default command (quick demo plus
-rescore) 57 seconds; test suite about 90 seconds; full mock demo DEMO_TIME.
+`rederive` firing 0 times on clean generators is expected: the mutation test shows it fires on every planted
+answer bug. `legibility` rejections are mostly dense arrow diagrams whose labels or arrowheads would fall under
+the floor; `needs_image` rejections are questions the text-only model guessed.
+
+Wall-clock times on a cloud Linux machine: `make quick` about 1 minute; Docker default command (quick demo plus
+rescore) 57 seconds; test suite 74 seconds in Docker; `make demo`, `make mutate` and `make reproduce` together inside Docker 8 minutes 19 seconds.
 
 ## 5. Failure cases
 - **Model failures** (the point of the exercise) are in each report's *Failures at the edge* gallery and in

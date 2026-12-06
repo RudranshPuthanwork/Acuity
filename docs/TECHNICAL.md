@@ -170,7 +170,8 @@ by how much.
   is an attribute-binding failure that one accuracy number would hide.
 
 The mock demo (`results/mock-demo/`, labelled MOCK) shows the same machinery on simulated models with hidden
-thresholds. Its numbers are not claims about any real model.
+thresholds: the staircase's estimate lands on average 0.24 levels from the hidden breaking point, which lies
+inside the 90% CI for 30 of 33 fitted knobs. Its numbers are not claims about any real model.
 
 ## 8. Models and tools used (declared)
 **Evaluated models (free tiers only; ids are overridable in `.env`):**

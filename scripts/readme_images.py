@@ -19,6 +19,7 @@ with sync_playwright() as p:
     for y in range(0, 20000, 700):  # load the lazy images
         pg.evaluate(f"window.scrollTo(0,{y})")
         pg.wait_for_timeout(40)
+    pg.add_style_tag(content="nav{position:static!important}")  # keep the sticky bar out of element shots
     pg.evaluate("window.scrollTo(0,0)")
     pg.wait_for_timeout(600)
     pg.locator("header.hero").screenshot(path=str(img / "report-hero.png"))

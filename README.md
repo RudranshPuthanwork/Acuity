@@ -2,7 +2,7 @@
 
 > Other benchmarks tell you a model scored 97%. Acuity tells you the exact point where it stops seeing.
 
-![The Acuity report: an eye chart with a line where each model stops seeing, next to the run's numbers](docs/img/report-hero.png)
+![The Acuity report for the real run: an eye chart with a line where Gemini Flash-Lite stops seeing, next to the run numbers](docs/img/report-hero.png)
 
 Acuity is a **visual task factory** (Innodata AI Hackathon, Challenge 02). It renders synthetic images whose answers
 are **computed by code before the image exists**, and ships a task only if it passes **six independent validation
@@ -11,7 +11,7 @@ gates**. Then, instead of a fixed easy/medium/hard set that frontier models ace,
 is the model's *prescription*, for example "reads an analog gauge reliably up to 150 divisions, and fails once the
 needle stops 40 px short of the scale".
 
-**See it without installing anything:** open [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html)
+**See it without installing anything:** open [`results/real/report/index.html`](results/real/report/index.html) (real model) or [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html) (simulated)
 in a browser (download the repo first, so the report can load its images).
 
 ## What we found on real models
@@ -57,10 +57,10 @@ cached in `cache/responses.jsonl`, so anyone can re-score the real results offli
 Each knob is a ruler from easiest to hardest. A dot marks the level where a model drops to 50%, with its 90%
 bootstrap confidence interval behind it, and the right-hand column says it in words.
 
-![Prescriptions for the analog gauge: two models, three knobs, each with a break point and a confidence interval](docs/img/prescription-gauge.png)
+![Prescriptions for the analog gauge from the real run: three knobs, each with a break point and a confidence interval](docs/img/prescription-gauge.png)
 
 <details>
-<summary><b>Every capability, from easiest to hardest level</b> (real tasks from the demo run, all six gates passed)</summary>
+<summary><b>Every capability, from easiest to hardest level</b> (real tasks from the Gemini Flash-Lite run, all six gates passed)</summary>
 
 ![Five rows of task images, each getting harder from left to right](docs/img/ladders.jpg)
 </details>

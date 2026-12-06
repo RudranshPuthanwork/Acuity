@@ -274,7 +274,10 @@ def build_report(out: Path, mutation_dir: Path | None = None) -> Path:
             break
 
     is_mock = bool(run.get("mock"))
-    model_names = run["models"]
+    # A model that was dropped before it finished a single staircase has nothing to plot; it is listed in the
+    # "stopped part-way" note instead of filling every row with the same message.
+    with_results = {r["model"] for r in th}
+    model_names = [m for m in run["models"] if m in with_results or m not in (run.get("dropped_models") or {})]
     colors = {m: f"var(--m{i % len(PALETTE)})" for i, m in enumerate(model_names)}
     by_key: dict[tuple, list[dict]] = defaultdict(list)
     for t in trials:

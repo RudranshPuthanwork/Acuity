@@ -1,4 +1,17 @@
 {
+ "arrows": {
+  "accepted": 80,
+  "candidates": 118,
+  "rejected": 38,
+  "rejected_by_gate": {
+   "legibility": 29,
+   "look_invariant": 0,
+   "needs_image": 10,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ },
  "counting": {
   "accepted": 80,
   "candidates": 80,
@@ -20,6 +33,32 @@
    "legibility": 0,
    "look_invariant": 0,
    "needs_image": 2,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ },
+ "screen_state": {
+  "accepted": 0,
+  "candidates": 0,
+  "rejected": 0,
+  "rejected_by_gate": {
+   "legibility": 0,
+   "look_invariant": 0,
+   "needs_image": 0,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ },
+ "screen_table": {
+  "accepted": 41,
+  "candidates": 41,
+  "rejected": 0,
+  "rejected_by_gate": {
+   "legibility": 0,
+   "look_invariant": 0,
+   "needs_image": 0,
    "not_duplicate": 0,
    "rederive": 0,
    "unambiguous": 0

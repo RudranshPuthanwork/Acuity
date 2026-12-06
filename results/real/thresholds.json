@@ -152,5 +152,113 @@
   "threshold_value": 40.0,
   "trials": 20,
   "unit": "px"
+ },
+ {
+  "accuracy": 0.65,
+  "capability": "arrows",
+  "ci_level": [
+   3.1,
+   6.0
+  ],
+  "ci_value": [
+   13.3,
+   20.0
+  ],
+  "knob": "n_nodes",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 8,
+  "slope": 3.0,
+  "status": "converged",
+  "threshold_level": 5.15,
+  "threshold_value": 20.0,
+  "trials": 20,
+  "unit": "boxes"
+ },
+ {
+  "accuracy": 0.6,
+  "capability": "arrows",
+  "ci_level": [
+   1.7,
+   6.0
+  ],
+  "ci_value": [
+   1.7,
+   7.0
+  ],
+  "knob": "crossings",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 6,
+  "slope": 3.0,
+  "status": "max_trials",
+  "threshold_level": 4.1,
+  "threshold_value": 5.199999999999999,
+  "trials": 20,
+  "unit": "crossings"
+ },
+ {
+  "accuracy": 0.7,
+  "capability": "arrows",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "curvature",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 7,
+  "slope": 1.4,
+  "status": "max_trials",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.85,
+  "capability": "arrows",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "arrowhead_px",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 3,
+  "slope": 0.8,
+  "status": "max_trials",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": "px"
+ },
+ {
+  "accuracy": 1.0,
+  "capability": "screen_table",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "rows",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 0,
+  "slope": 0.25,
+  "status": "never_failed",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": "rows"
+ },
+ {
+  "accuracy": 1.0,
+  "capability": "screen_table",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "id_similarity",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 0,
+  "slope": 0.25,
+  "status": "never_failed",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": ""
  }
 ]

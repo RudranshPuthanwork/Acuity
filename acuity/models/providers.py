@@ -94,3 +94,31 @@ class Ollama(VisionModel):
                                 "options": {"temperature": 0}}, timeout=600)
         _check_429(r, self.name)
         return r.json()["message"]["content"]
+
+
+class OpenAICompatible(VisionModel):
+    """Any server that speaks the OpenAI chat-completions API with image inputs: OpenAI itself, vLLM, LM Studio,
+    llama.cpp server, Together, Fireworks, Ollama's /v1 endpoint and others. Point it with
+    ACUITY_OPENAI_BASE_URL (default https://api.openai.com/v1) and OPENAI_API_KEY (optional for local servers)."""
+    provider = "openai"
+
+    @staticmethod
+    def _base() -> str:
+        return os.environ.get("ACUITY_OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+
+    def available(self) -> bool:
+        local = any(h in self._base() for h in ("localhost", "127.0.0.1", "0.0.0.0"))
+        return local or bool(os.environ.get("OPENAI_API_KEY"))
+
+    def _call(self, image_png: bytes | None, prompt: str, meta: dict[str, Any] | None) -> str:
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        if image_png:
+            content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64(image_png)}})
+        headers = {"content-type": "application/json"}
+        if os.environ.get("OPENAI_API_KEY"):
+            headers["Authorization"] = f"Bearer {os.environ['OPENAI_API_KEY']}"
+        r = requests.post(self._base() + "/chat/completions", headers=headers,
+                          json={"model": self.model_id, "temperature": 0,
+                                "messages": [{"role": "user", "content": content}]}, timeout=300)
+        _check_429(r, self.name)
+        return r.json()["choices"][0]["message"]["content"] or ""

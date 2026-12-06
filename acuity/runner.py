@@ -37,8 +37,8 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
     ms = {n: models.get(n, cache) for n in model_names}
     for n, m in ms.items():
         if not m.available() and os.environ.get("ACUITY_REPLAY") != "1":
-            raise SystemExit(f"model {n} is not available (missing key or local server). Use mock models, "
-                             f"set the key in .env, or run with ACUITY_REPLAY=1 to score from cache.")
+            raise SystemExit(f"model {n} needs {models.key_hint(n)}. Put the key in .env (copy .env.example), "
+                             f"or try it offline first with --models mock-frontier,mock-small.")
     any_real = any(not models.is_mock(n) for n in model_names)
     blind_name = blind or models.BLIND_MODEL["real" if any_real else "mock"]
     blind_model = models.get(blind_name, cache)

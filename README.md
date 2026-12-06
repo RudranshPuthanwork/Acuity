@@ -20,11 +20,29 @@ Gemini 3.5 Flash-Lite on all 17 knobs, 20 trials each, every answer cached and r
 - **Reads screens well.** It never misread a table row (60 of 60), even with 25 rows, order IDs sharing their
   first four digits, and no row guides. It still spots a disabled button at 0.8 opacity.
 - **Traces diagrams well.** No break up to 20 boxes; it weakens only once about 5 other arrows cross the one it
-  follows.
+  follows, and then 14 of its 24 wrong answers name the box a *crossing* arrow points to: it jumps tracks.
 - **Reads gauges only up to about 46 minor divisions.** Gemini 3.8 Flash, in a one-knob spot check, reaches 70.
+  Most of Flash-Lite's misreadings are one tick off (11) or a value between two ticks (12).
 - **Fails at counting with a condition.** It breaks at about 4 items, even at the largest item size. 48 of its 52
   wrong counts were over-counts, and 33 were exactly the targets plus the same-colour fruit *without* a leaf: it
   counts by colour and ignores the "has a green leaf" condition. One accuracy number would hide that.
+
+Every report opens with these findings, written from the run's own numbers (also saved as
+`report/findings.md`): where each model holds up, where it breaks early, and the most common named mistake per
+capability.
+
+## Test your own model
+Any model with an API, without editing code: `--models <provider>:<model id>`.
+```bash
+OPENAI_API_KEY=... acuity run --models openai:gpt-5-mini --out results/mine           # OpenAI
+ACUITY_OPENAI_BASE_URL=http://localhost:8000/v1 acuity run --models openai:my-vlm --out results/mine   # vLLM, LM Studio, llama.cpp
+acuity run --models google:gemini-3.8-pro,ollama:llava:13b --out results/compare    # several at once, paired tasks
+acuity run --models openai:gpt-5-mini --capabilities screen_table,screen_state --out results/agent   # just the agent skills
+```
+Providers: `openai` (any OpenAI-compatible server), `google` (`GEMINI_API_KEY`), `openrouter`
+(`OPENROUTER_API_KEY`), `ollama` (local). `acuity models` lists the built-in names and what each one needs.
+Every model that reaches a level sees the same task, so comparisons are paired. Replies are cached, so an
+interrupted run resumes where it stopped.
 
 ## Run it (no API key needed)
 ```bash
@@ -32,7 +50,7 @@ python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts
 make install     # the package, test deps and Playwright's Chromium
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 78 unit and integration tests
+make test        # 83 unit and integration tests
 make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical

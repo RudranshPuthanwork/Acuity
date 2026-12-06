@@ -120,7 +120,7 @@ in [`docs/VALIDATION.md`](VALIDATION.md). In short:
   340/340 scores, 17/17 thresholds), and so does the Flash spot check.
 - **Byte-identical replay (`make reproduce`):** re-renders and re-runs the whole pipeline from the cache and
   compares every output file's hash with `manifest.json`.
-- **78 automated tests**, including scorer edge cases, staircase recovery of known thresholds, and capability
+- **83 automated tests**, including scorer edge cases, staircase recovery of known thresholds, and capability
   invariants.
 
 ## 7. Findings: model strengths and weaknesses
@@ -161,13 +161,25 @@ by how much.
 - **Strong: seeing which control is disabled.** It still picks the disabled button at 0.8 opacity, close to the
   point where a person would also start to hesitate, and toolbar size barely matters.
 - **Strong: tracing one connection** through a large diagram (20 boxes) and through curved arrows with small
-  heads. It weakens only when about five other arrows cross the traced one.
+  heads. It weakens only when about five other arrows cross the traced one, and then it jumps tracks: **14 of
+  its 24 wrong answers name the box that a crossing arrow points to.**
 - **Moderate: precise analog reading.** It reads a gauge reliably only up to about 40–50 minor divisions and
-  needs labels on most major ticks; the needle-to-scale gap barely matters.
+  needs labels on most major ticks; the needle-to-scale gap barely matters. Its misreadings are near misses:
+  11 of 26 are one minor tick off and 12 are values between two ticks, so it estimates rather than counts ticks.
 - **Weak: counting with a condition.** It breaks at about 4 items, and fails even at the largest item size. The
   cause is not small objects: **48 of its 52 wrong counts were over-counts, and 33 were exactly the targets plus
   the same-colour fruit without a leaf.** It counts by colour and ignores the "has a green leaf" condition. This
   is an attribute-binding failure that one accuracy number would hide.
+
+**How the mistakes are named.** `acuity/diagnose.py` compares each wrong answer with the scene spec after the
+fact and gives it one label: for counting, whether the count equals the targets plus the leafless or the
+look-alike fruit; for arrows, whether the answer is the target of an arrow that geometrically crosses the traced
+one; for gauges, how many ticks off; for tables, whether it read the row above or below; for buttons, whether it
+picked a neighbour, the primary or a ghost button. This is analysis only; it never affects scoring. Each report
+lists the most common mistake per capability and writes `report/findings.md`.
+
+**Testing other models.** Any model with an API runs without code changes: `--models openai:<id>` for any
+OpenAI-compatible server (OpenAI, vLLM, LM Studio, llama.cpp), and `google:`, `openrouter:` or `ollama:` prefixes.
 
 The mock demo (`results/mock-demo/`, labelled MOCK) shows the same machinery on simulated models with hidden
 thresholds: the staircase's estimate lands on average 0.24 levels from the hidden breaking point, which lies
@@ -216,6 +228,6 @@ in [`CLAUDE_CODE_PROMPTS.md`](CLAUDE_CODE_PROMPTS.md), and the repo contract eve
   the Docker image, so `make reproduce` passes there.
 
 ## 11. Engineering
-Python 3.10+, 78 tests, a Dockerfile (default command: the 1-minute offline demo plus `rescore`), GitHub
+Python 3.10+, 83 tests, a Dockerfile (default command: the 1-minute offline demo plus `rescore`), GitHub
 Actions CI (regenerate a sample and replay it with no keys) and a Makefile (`quick`, `test`, `demo`, `mutate`,
 `rescore`, `reproduce`, `real`, `docker-quick`). The repo contract is in `CLAUDE.md`.

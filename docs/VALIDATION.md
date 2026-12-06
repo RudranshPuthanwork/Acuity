@@ -3,7 +3,7 @@
 Everything here can be regenerated from the repo with no API key. Logs are in [`results/logs/`](../results/logs).
 
 ## 1. Test suite
-`make test` runs 78 unit and integration tests. Log from the pinned Docker image:
+`make test` runs 83 unit and integration tests. Log from the pinned Docker image:
 [`results/logs/test_log.txt`](../results/logs/test_log.txt).
 
 | Test file | What it pins |
@@ -14,6 +14,7 @@ Everything here can be regenerated from the repo with no API key. Logs are in [`
 | `test_models.py` | the response cache prevents a second call; replay mode never calls a provider; timeouts are retried; a failing model is skipped without stopping the run; an inline comment in `.env` is not read as a key |
 | `test_mutation.py` | planted bugs are caught by their designed gate |
 | `test_rescore.py` | refitting a saved staircase gives exactly what the live staircase reported |
+| `test_diagnose.py` | mistake labels on constructed wrong answers (leafless fruit counted, one tick off, neighbouring row, start box); any `provider:model` name resolves and sends the image |
 
 ## 2. Mutation test: do the gates catch real bugs?
 `make mutate` plants 19 realistic generator bugs, generates 8 tasks with each, and checks that the gate designed

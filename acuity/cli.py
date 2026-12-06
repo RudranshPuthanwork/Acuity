@@ -33,24 +33,40 @@ def _load_env() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     _load_env()
-    ap = argparse.ArgumentParser(prog="acuity")
+    ap = argparse.ArgumentParser(
+        prog="acuity", formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Acuity: an eye exam for vision models. Finds the difficulty level where each model drops to "
+                    "50% correct, on tasks whose answers are proven by code.",
+        epilog="""first time? try:
+  acuity run --capabilities gauge,screen_state --trials 14 --out results/quick   # 1 minute, no key
+  then open results/quick/report/index.html
+
+test your own model (any OpenAI-compatible server, or Google / OpenRouter / Ollama):
+  OPENAI_API_KEY=... acuity run --models openai:gpt-5-mini --out results/mine
+  ACUITY_OPENAI_BASE_URL=http://localhost:8000/v1 acuity run --models openai:<served model> --out results/mine
+  acuity run --models gemini-flash-lite --capabilities screen_table,screen_state --out results/agent
+
+check results without a key:  acuity rescore --out results/real""")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("run", help="generate, validate, evaluate with staircases, report")
-    r.add_argument("--seed", type=int, default=2026)
-    r.add_argument("--models", default="mock-frontier,mock-small")
-    r.add_argument("--capabilities", default="gauge,counting,arrows,screen_table,screen_state")
+    r.add_argument("--seed", type=int, default=2026, help="same seed, same tasks and images (default 2026)")
+    r.add_argument("--models", default="mock-frontier,mock-small",
+                   help="comma-separated: names from `acuity models`, or <provider>:<model id> with provider "
+                        "google, openai, openrouter or ollama (default: the two offline mock models)")
+    r.add_argument("--capabilities", default="gauge,counting,arrows,screen_table,screen_state",
+                   help="comma-separated, from: gauge, counting, arrows, screen_table, screen_state")
     r.add_argument("--knobs", default=None, help="comma-separated knob names to sweep (default: all)")
     r.add_argument("--trials", type=int, default=30, help="max trials per staircase")
-    r.add_argument("--reversals", type=int, default=8)
+    r.add_argument("--reversals", type=int, default=8, help="stop a staircase after this many reversals")
     r.add_argument("--blind", default=None, help="text-only model for the needs_image gate")
-    r.add_argument("--out", default="results/run")
+    r.add_argument("--out", default="results/run", help="output folder; its report is <out>/report/index.html")
 
     m = sub.add_parser("mutate", help="inject bugs into generators and show the gates catch them")
     m.add_argument("--n", type=int, default=8)
     m.add_argument("--out", default="results/mutation")
 
-    rp = sub.add_parser("report")
+    rp = sub.add_parser("report", help="rebuild the HTML report of a run")
     rp.add_argument("--out", default="results/run")
 
     rs = sub.add_parser("rescore", help="re-check a run from its files and the cache: no key, no rendering")
@@ -136,7 +152,10 @@ def main(argv: list[str] | None = None) -> int:
 
         for name in models.MODELS:
             mdl = models.get(name)
-            print(f"{name:18s} {mdl.provider:10s} {mdl.model_id:40s} available={mdl.available()}")
+            state = "ready" if mdl.available() else f"needs {models.key_hint(name)}"
+            print(f"{name:18s} {mdl.provider:10s} {mdl.model_id:38s} {state}")
+        print("\nAny other model: --models <provider>:<model id>, provider one of "
+              f"{', '.join(models.PROVIDERS)}. Example: --models openai:gpt-5-mini")
         if a.check:
             _check_google()
     return 0

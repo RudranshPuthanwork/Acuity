@@ -14,6 +14,54 @@ needle stops 40 px short of the scale".
 **See it without installing anything:** open [`results/real/report/index.html`](results/real/report/index.html) (real model) or [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html) (simulated)
 in a browser (download the repo first, so the report can load its images).
 
+## Setup
+You need Python 3.10 or newer and git. Nothing else, and no API key: every demo runs on offline mock models, and
+the real results are re-checked from cached replies. Playwright downloads its own Chromium (about 150 MB), which
+Acuity uses to draw every task and read it back.
+
+**macOS or Linux**
+```bash
+git clone https://github.com/RudranshPuthanwork/Acuity.git && cd Acuity
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+python -m playwright install chromium        # on Linux, add --with-deps if Chromium will not start
+acuity ui                                    # the app, at http://127.0.0.1:8765
+```
+
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/RudranshPuthanwork/Acuity.git; cd Acuity
+py -m venv .venv; .venv\Scripts\activate
+pip install -e ".[dev]"
+python -m playwright install chromium
+acuity ui
+```
+
+**Docker** (pinned Chromium and fonts, nothing installed on your machine)
+```bash
+docker build -t acuity .
+docker run --rm -v "$PWD/results/quick:/app/results/quick" acuity     # 1-minute demo + rescore of the real run
+docker run --rm -p 127.0.0.1:8765:8765 acuity acuity ui --host 0.0.0.0 --no-browser    # the app
+```
+
+**Check that it works** (each step is offline):
+
+| Step | Command | What you should see |
+|---|---|---|
+| 1 | `acuity try --model python:examples/my_model.py` | one gauge task: `answer: 3.0 -> WRONG` (the template model answers 0) |
+| 2 | `acuity rescore --out results/real` | `340/340` on four checks, `thresholds match 17/17`, `RESCORED: every check passed` |
+| 3 | `make quick` (or the `acuity run` line it wraps in the `Makefile`) | a mock run in about a minute, report at `results/quick/report/index.html` |
+| 4 | `make test` | 95 tests pass |
+| 5 | `make mutate` | `19/19 mutants caught` in about a minute and a half |
+
+**Optional, for real models:** copy `.env.example` to `.env` and add a free `GEMINI_API_KEY`
+(https://aistudio.google.com/apikey), or paste the key in the app under **Models and keys**, where it is tested
+before it is saved. `.env` is git-ignored. Local models need no key: start Ollama or LM Studio and pick it in the app.
+
+**If something fails:** "Executable doesn't exist" means Chromium is missing, so run
+`python -m playwright install chromium`. No `make` on Windows? Every target is one line in the `Makefile`, so run
+that line directly. Port 8765 taken? Use `acuity ui --port 8780`.
+
 ## Test your own vision model
 Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine,
 before you deploy it. Three ways to plug it in, all cached, replayable and scored exactly like any other model:

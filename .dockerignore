@@ -1,0 +1,7 @@
+.env
+.git
+.venv
+**/__pycache__
+results/quick
+results/*_replay
+*.log

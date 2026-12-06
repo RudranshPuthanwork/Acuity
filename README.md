@@ -14,16 +14,39 @@ needle stops 40 px short of the scale".
 **See it without installing anything:** open [`results/mock-demo/report/index.html`](results/mock-demo/report/index.html)
 in a browser (download the repo first, so the report can load its images).
 
+## What we found on real models
+Gemini 3.5 Flash-Lite on all 17 knobs, 20 trials each, every answer cached and re-checkable with no key
+([`results/real/`](results/real); full table in [`docs/TECHNICAL.md`](docs/TECHNICAL.md#7-findings-model-strengths-and-weaknesses)):
+- **Reads screens well.** It never misread a table row (60 of 60), even with 25 rows, order IDs sharing their
+  first four digits, and no row guides. It still spots a disabled button at 0.8 opacity.
+- **Traces diagrams well.** No break up to 20 boxes; it weakens only once about 5 other arrows cross the one it
+  follows.
+- **Reads gauges only up to about 46 minor divisions.** Gemini 3.8 Flash, in a one-knob spot check, reaches 70.
+- **Fails at counting with a condition.** It breaks at about 4 items, even at the largest item size. 48 of its 52
+  wrong counts were over-counts, and 33 were exactly the targets plus the same-colour fruit *without* a leaf: it
+  counts by colour and ignores the "has a green leaf" condition. One accuracy number would hide that.
+
 ## Run it (no API key needed)
 ```bash
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 make install     # the package, test deps and Playwright's Chromium
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 75 unit and integration tests
+make test        # 78 unit and integration tests
+make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical
 ```
+**With Docker** (pinned Chromium and fonts, the same environment the committed demo was made in):
+```bash
+docker build -t acuity .
+docker run --rm -v "$PWD/results/quick:/app/results/quick" acuity      # 1-minute demo + rescore, report in ./results/quick
+docker run --rm acuity make test demo mutate reproduce                # the full check, about 15 minutes
+```
+
+**Check our real results without a key:** `make rescore` recomputes every answer key from its spec, checks every
+image against its recorded hash, finds every model reply in the cache, re-scores it, and refits every staircase.
+
 No `make` (for example on Windows)? Each target is one line in the [`Makefile`](Makefile), such as
 `acuity run --seed 2026 --models mock-frontier,mock-small --out results/mock-demo`.
 
@@ -75,9 +98,10 @@ bootstrap confidence interval behind it, and the right-hand column says it in wo
 | Required | Where |
 |---|---|
 | Working solution and source code | this repo: `acuity/` (CLI `acuity run\|mutate\|report\|reproduce\|sample\|models`) |
-| Setup instructions | [Run it](#run-it-no-api-key-needed) above; `Dockerfile` for a pinned environment |
-| Sample outputs | [`results/mock-demo/`](results/mock-demo) (report, tasks, images, thresholds, frontier set); real-model runs in `results/real/` |
-| Validation evidence | [`results/mutation/mutation_report.md`](results/mutation/mutation_report.md), `results/*/gates_report.json`, `results/*/rejections.jsonl`, [`tests/`](tests) |
+| Setup instructions | [Run it](#run-it-no-api-key-needed) above, natively or with Docker |
+| Walkthrough video | linked on the submission page |
+| Sample outputs and findings | [`results/real/`](results/real) (Gemini Flash-Lite), [`results/flash/`](results/flash) (Gemini Flash spot check) and [`results/mock-demo/`](results/mock-demo): report, tasks, images, thresholds, frontier set; findings above |
+| Validation evidence | [`docs/VALIDATION.md`](docs/VALIDATION.md): test log, execution metrics, mutation test, rescore, failure cases, manual fixes |
 | Technical explanation | [`docs/TECHNICAL.md`](docs/TECHNICAL.md) |
 
 ## Proof links
@@ -93,8 +117,10 @@ bootstrap confidence interval behind it, and the right-hand column says it in wo
 ## Honest limits
 - Results in `results/mock-demo` come from **simulated** models with hidden thresholds. They prove the pipeline,
   not model behaviour. Real-model results live in `results/real`.
-- Free tiers only: Gemini Flash allows about 20 requests a day, so it gets a one-knob spot check, not full curves.
-- Byte-identical renders across machines are guaranteed inside the Docker image (pinned Chromium and fonts).
+- Free tiers only: Gemini Flash allows about 20 requests a day, so it gets a one-knob spot check, not full curves;
+  Gemma 4 was dropped after repeated 503 errors.
+- `make reproduce` is byte-identical only inside Docker or on the machine that made the run (fonts and Chromium
+  differ between operating systems). The real runs were made on Windows; check them anywhere with `make rescore`.
 
 Regenerate the README images from any run with `python scripts/readme_images.py results/<run>`. The build
 playbook used for this project is in [`docs/CLAUDE_CODE_PROMPTS.md`](docs/CLAUDE_CODE_PROMPTS.md).

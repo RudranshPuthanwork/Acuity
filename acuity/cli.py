@@ -5,6 +5,7 @@
   acuity mutate                                                    # mutation test of the gates
   acuity report --out results/run                                  # rebuild the HTML report
   acuity reproduce --out results/run                               # replay from cache, compare hashes
+  acuity rescore --out results/run                                 # re-check keys, cache, scores, fits (any OS)
   acuity sample --capability gauge --knob divisions --level 5      # render one task to look at
   acuity models --check                                            # verify model ids / keys
 """
@@ -52,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     rp = sub.add_parser("report")
     rp.add_argument("--out", default="results/run")
 
+    rs = sub.add_parser("rescore", help="re-check a run from its files and the cache: no key, no rendering")
+    rs.add_argument("--out", required=True)
     rr = sub.add_parser("reproduce", help="rerun from cache with no keys and compare output hashes")
     rr.add_argument("--out", default="results/run")
 
@@ -86,6 +89,17 @@ def main(argv: list[str] | None = None) -> int:
         from acuity.report import build_report
 
         print(build_report(Path(a.out)))
+    elif a.cmd == "rescore":
+        from acuity.rescore import rescore
+
+        res = rescore(Path(a.out))
+        for k in ("answer_keys_recomputed", "images_match_hash", "responses_in_cache", "scores_match",
+                  "thresholds_match"):
+            print(f"  {k.replace('_', ' '):24s} {res[k]}")
+        for p in res["problems"][:10]:
+            print("  !!", p)
+        print("RESCORED: every check passed" if res["ok"] else f"RESCORE FAILED: {len(res['problems'])} problems")
+        return 0 if res["ok"] else 1
     elif a.cmd == "reproduce":
         from acuity.runner import compare_manifests, run
 

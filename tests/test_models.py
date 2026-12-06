@@ -80,3 +80,17 @@ def test_failing_model_is_skipped_not_fatal(tmp_path, monkeypatch):
     th = json.loads((tmp_path / "out" / "thresholds.json").read_text())
     assert {r["model"] for r in th} == {"mock-small"} and len(th) == 2
     assert "flaky" in info["dropped_models"]
+
+
+def test_replay_runs_real_model_without_key(tmp_path, monkeypatch):
+    """Judges have no API key. In replay mode a real model must not be refused as 'not available'; a reply
+    missing from the cache marks where the original run stopped, so the model is dropped there, not fatal."""
+    from acuity.runner import run
+
+    for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("ACUITY_REPLAY", "1")
+    monkeypatch.chdir(tmp_path)  # empty cache
+    info = run(["mock-small", "gemini-flash-lite"], ["gauge"], 3, tmp_path / "out", max_trials=6, reversals=2,
+               log=lambda *a: None, knobs=["divisions"], blind="mock-small")
+    assert "gemini-flash-lite" in info["dropped_models"]

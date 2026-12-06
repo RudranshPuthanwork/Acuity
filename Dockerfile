@@ -7,4 +7,6 @@ COPY pyproject.toml README.md ./
 COPY acuity ./acuity
 RUN pip install --no-cache-dir "playwright==1.53.0" -e ".[dev]"
 COPY . .
-CMD ["make", "test", "demo", "mutate"]
+# Default: the 1-minute offline demo, then re-check the committed real run from the cache (no key needed).
+# Full check: docker run --rm acuity make test demo mutate reproduce
+CMD ["make", "quick", "rescore"]

@@ -264,6 +264,8 @@ def build_report(out: Path, mutation_dir: Path | None = None) -> Path:
     gates = json.loads((out / "gates_report.json").read_text())
     trials = _read_jsonl(out / "trials.jsonl")
     tasks = {t["task_id"]: t for t in _read_jsonl(out / "tasks.jsonl")}
+    for rec in [*trials, *tasks.values()]:  # runs made on Windows store backslash paths
+        rec["image_path"] = rec.get("image_path", "").replace("\\", "/")
     frontier = _read_jsonl(out / "frontier" / "frontier.jsonl")
     mut = None
     for cand in [mutation_dir, out / "mutation", Path("results/mutation")]:

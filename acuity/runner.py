@@ -7,6 +7,7 @@ same task sequence: comparisons across models are paired, and each task is rende
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import shutil
 from collections import Counter, defaultdict
@@ -28,13 +29,14 @@ def _sha(p: Path) -> str:
 def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_trials: int = 30,
         reversals: int = 8, blind: str | None = None, log=print, knobs: list[str] | None = None) -> dict[str, Any]:
     out = Path(out)
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    if out.exists():  # empty it rather than delete it, so a Docker bind mount can be the output folder
+        for child in out.iterdir():
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
+    out.mkdir(parents=True, exist_ok=True)
     cache = models.ResponseCache("cache/responses.jsonl")
     ms = {n: models.get(n, cache) for n in model_names}
     for n, m in ms.items():
-        if not m.available():
+        if not m.available() and os.environ.get("ACUITY_REPLAY") != "1":
             raise SystemExit(f"model {n} is not available (missing key or local server). Use mock models, "
                              f"set the key in .env, or run with ACUITY_REPLAY=1 to score from cache.")
     any_real = any(not models.is_mock(n) for n in model_names)
@@ -79,9 +81,10 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
                     try:
                         res = run_staircase(mname, cap.name, knob, kd.n_levels, trial_fn, max_trials=max_trials,
                                             reversals=reversals, seed=seed)
-                    except (models.QuotaExhausted, models.ProviderUnavailable) as e:
+                    except (models.QuotaExhausted, models.ProviderUnavailable, models.CacheMiss) as e:
                         # keep going with the other models; this model's finished calls stay cached, so a
-                        # rerun of the same command resumes it
+                        # rerun of the same command resumes it. In replay, a cache miss marks the same point
+                        # where the original run stopped, so the replay stops there too.
                         dropped[mname] = f"{cap.name}/{knob}: {e}"
                         log(f"  !! {mname} skipped from {cap.name}/{knob} on: {e}")
                         continue
@@ -151,12 +154,15 @@ def run(model_names: list[str], cap_names: list[str], seed: int, out: Path, max_
 
 def write_manifest(out: Path) -> None:
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "manifest.json"
-                   and "report" not in p.parts and p.name != "run.json")
-    man = {str(p.relative_to(out)): _sha(p) for p in files}
+                   and "report" not in p.parts and p.name not in ("run.json", "rescore.json"))
+    man = {p.relative_to(out).as_posix(): _sha(p) for p in files}
     (out / "manifest.json").write_text(json.dumps(man, indent=1, sort_keys=True))
 
 
 def compare_manifests(a: Path, b: Path) -> list[str]:
-    ma, mb = json.loads(Path(a).read_text()), json.loads(Path(b).read_text())
+    def load(p: Path) -> dict[str, str]:  # manifests written on Windows use backslashes
+        return {k.replace("\\", "/"): v for k, v in json.loads(Path(p).read_text()).items()}
+
+    ma, mb = load(a), load(b)
     diffs = [k for k in sorted(set(ma) | set(mb)) if ma.get(k) != mb.get(k)]
     return diffs

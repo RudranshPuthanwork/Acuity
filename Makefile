@@ -4,7 +4,7 @@ SEED ?= 2026
 REAL_MODELS ?= gemini-flash,gemini-flash-lite,gemma-4
 OUT ?= results/mock-demo
 
-.PHONY: install quick test demo mutate report reproduce real local sample docker-build docker-demo lint clean
+.PHONY: install quick rescore docker-quick test demo mutate report reproduce real local sample docker-build docker-demo lint clean
 
 install:            ## install package + test deps (uses the Chromium Playwright downloads)
 	$(PY) -m pip install -e ".[dev]"
@@ -27,7 +27,12 @@ mutate:             ## inject 19 generator bugs and show the gates catch each on
 report:
 	acuity report --out $(OUT)
 
-reproduce:          ## re-score from cache with NO API key and check every output file is byte-identical
+rescore:            ## re-check the committed real run on any OS: answer keys, image hashes, cached replies, scores, fits
+	acuity rescore --out results/real
+	acuity rescore --out results/flash
+	acuity rescore --out results/mock-demo
+
+reproduce:          ## re-run from cache with NO key; byte-identical in Docker or on the machine that made the run
 	ACUITY_REPLAY=1 acuity reproduce --out $(OUT)
 
 real:               ## real free-tier run (needs GEMINI_API_KEY in .env); resumable, cached
@@ -41,6 +46,9 @@ sample:
 
 docker-build:
 	docker build -t acuity .
+
+docker-quick: docker-build  ## what a judge runs: offline demo + rescore inside the pinned image; report lands in ./results/quick
+	docker run --rm -v "$(PWD)/results/quick:/app/results/quick" acuity
 
 docker-demo: docker-build   ## identical fonts + Chromium = byte-identical images on any machine
 	docker run --rm -v $(PWD)/results:/app/results -v $(PWD)/cache:/app/cache acuity make demo mutate

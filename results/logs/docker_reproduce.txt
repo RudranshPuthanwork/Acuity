@@ -1,0 +1,2 @@
+ACUITY_REPLAY=1 acuity reproduce --out results/mock-demo
+REPRODUCED: all 706 output files byte-identical (0 API calls, replayed from cache)

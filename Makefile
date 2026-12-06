@@ -4,20 +4,24 @@ SEED ?= 2026
 REAL_MODELS ?= gemini-flash,gemini-flash-lite,gemma-4
 OUT ?= results/mock-demo
 
-.PHONY: install test demo mutate report reproduce real local sample docker-build docker-demo lint clean
+.PHONY: install quick test demo mutate report reproduce real local sample docker-build docker-demo lint clean
 
 install:            ## install package + test deps (uses the Chromium Playwright downloads)
 	$(PY) -m pip install -e ".[dev]"
 	$(PY) -m playwright install chromium || true
 
+quick:              ## 1-minute taste: 2 capabilities on offline mock models -> results/quick/report/index.html
+	acuity run --seed $(SEED) --models mock-frontier,mock-small --capabilities gauge,screen_state --trials 14 --out results/quick
+	@echo "open results/quick/report/index.html"
+
 test:               ## unit + integration tests (offline)
 	$(PY) -m pytest -q
 
-demo:               ## full pipeline on mock models: tasks, gates, staircases, report (no keys, ~2 min)
+demo:               ## full pipeline on mock models: tasks, gates, staircases, report (no keys, ~10 min)
 	acuity run --seed $(SEED) --models mock-frontier,mock-small --out $(OUT)
 	@echo "open $(OUT)/report/index.html"
 
-mutate:             ## inject 12 generator bugs and show the gates catch each one
+mutate:             ## inject 19 generator bugs and show the gates catch each one
 	acuity mutate --out results/mutation
 
 report:

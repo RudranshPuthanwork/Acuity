@@ -37,7 +37,7 @@ model answers (strict JSON, every response cached) ◄── adaptive staircase 
    point, with a 90% bootstrap confidence interval. Tasks are keyed by (seed, capability, knob, level, visit),
    so every model that reaches a level sees the same task, which makes cross-model comparisons paired.
 
-## 3. Capabilities and knobs (5 capabilities, 16 knobs)
+## 3. Capabilities and knobs (5 capabilities, 17 knobs)
 | Capability | Real-world use | Knobs (each swept alone, others held at base) |
 |---|---|---|
 | Analog gauge reading | instrument panels, HMIs | minor divisions, label sparsity, needle-to-scale gap |

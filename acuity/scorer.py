@@ -61,6 +61,34 @@ def is_correct(spec: TaskSpec, parsed: Any) -> bool:
     return str(parsed).strip().lower() == str(spec.answer).strip().lower()
 
 
+def parse_choice(raw: str, options: list[str]) -> str | None:
+    """Choice answers (box labels, button names). JSON {"answer": "<label>"} first; otherwise exactly ONE
+    option named in the text. Matching is case-insensitive and whole-word; naming two options is a hedge."""
+    if raw is None:
+        return None
+    text = raw.strip()
+    norm = {o.strip().lower(): o for o in options}
+    for m in _JSON.finditer(text):
+        try:
+            obj = json.loads(m.group(0))
+        except json.JSONDecodeError:
+            continue
+        if "answer" in obj and isinstance(obj["answer"], str):
+            return norm.get(obj["answer"].strip().strip('"\'.').lower())
+    # longest options first so "Archive all" wins over "Archive"
+    found = []
+    rest = text.lower()
+    for o in sorted(norm, key=len, reverse=True):
+        pat = r"(?<![\w-])" + re.escape(o) + r"(?![\w-])"
+        if re.search(pat, rest):
+            found.append(norm[o])
+            rest = re.sub(pat, " ", rest)
+    return found[0] if len(found) == 1 else None
+
+
 def score(spec: TaskSpec, raw: str) -> tuple[Any, bool]:
+    if spec.answer_type == "choice":
+        p = parse_choice(raw, spec.data.get("options", []))
+        return p, p is not None and p == spec.answer
     p = parse(raw)
     return p, is_correct(spec, p)

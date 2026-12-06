@@ -1,6 +1,6 @@
 # Mutation report
 
-**12 of 12 injected bugs caught.** Un-mutated control acceptance: gauge 100%, counting 100%
+**19 of 19 injected bugs caught.** Un-mutated control acceptance: arrows 88%, counting 100%, gauge 100%, screen_state 100%, screen_table 100%
 
 | Mutant | Injected bug | Designed to be caught by | Rejected | Gates that fired | Caught |
 |---|---|---|---|---|---|
@@ -15,4 +15,11 @@
 | `counting_answer_off_by_one` | answer() returns count + 1 | rederive | 8/8 | rederive×8 | yes |
 | `counting_hidden_target_counted` | an invisible target is still counted | rederive | 8/8 | rederive×8 | yes |
 | `counting_lookalike_same_colour` | look-alikes painted in the target colour | legibility | 8/8 | rederive×8, legibility×8 | yes |
+| `arrows_direction_reversed` | renderer draws every arrow backwards | rederive | 8/8 | rederive×8, legibility×1, look_invariant×6 | yes |
+| `arrows_answer_is_source_box` | answer() names the source box, not the target | rederive | 8/8 | rederive×8, legibility×1 | yes |
+| `arrows_tiny_arrowheads` | arrowheads drawn at 2 px | legibility | 8/8 | legibility×8 | yes |
+| `screen_table_neighbour_row` | answer() reads the amount from the next row | rederive | 8/8 | rederive×8 | yes |
+| `screen_table_tiny_font` | table text rendered at 7 px | legibility | 8/8 | legibility×8 | yes |
+| `screen_state_disabled_looks_enabled` | disabled button drawn fully opaque | rederive | 8/8 | rederive×8, legibility×8, look_invariant×8 | yes |
+| `screen_state_wrong_button` | answer() names an enabled button | rederive | 8/8 | rederive×8 | yes |
 | `counting_target_fully_occluded` | a target is covered by another item | legibility | 8/8 | rederive×8, legibility×8 | yes |

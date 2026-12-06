@@ -59,12 +59,16 @@ class MockModel(VisionModel):
         truth = spec.answer
         if rng.random() < p:
             val = truth
+        elif spec.answer_type == "choice":
+            val = rng.choice([o for o in spec.data["options"] if o != truth])
         elif spec.answer_type == "integer":
             val = truth + rng.choice([-3, -2, -1, 1, 1, 2])
         else:
             step = 2 * spec.tolerance + 1e-9 if spec.tolerance else 1
             val = round(truth + rng.choice([-3, -2, -1, 1, 2, 3]) * step, 6)
         style = rng.random()
+        if spec.answer_type == "choice":
+            return json.dumps({"answer": val}) if style < 0.8 else f"It points to {val}."
         if style < 0.7:
             return json.dumps({"answer": val})
         if style < 0.85:

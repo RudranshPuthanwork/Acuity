@@ -46,3 +46,26 @@ def test_integer_requires_exact():
 
 def test_bool_is_not_a_number():
     assert not is_correct(spec(1, kind="integer", tol=0), True)
+
+
+OPTS = ["Auth", "Queue", "Archive", "Archive all", "DB-Primary"]
+
+
+def cspec(answer):
+    return TaskSpec("t", 0, {}, {"options": OPTS}, "q", "choice", answer, 0)
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ('{"answer": "Queue"}', "Queue"),
+    ('{"answer": "queue"}', "Queue"),
+    ('```json\n{"answer": "DB-Primary"}\n```', "DB-Primary"),
+    ("It points to Auth.", "Auth"),
+    ("Archive all", "Archive all"),       # longest match wins, not a hedge with "Archive"
+    ("Auth or Queue", None),              # naming two options is a hedge
+    ('{"answer": "Billing"}', None),      # not an option
+    ("", None),
+])
+def test_choice(raw, expected):
+    p, ok = score(cspec("Queue"), raw)
+    assert p == expected
+    assert ok == (expected == "Queue")

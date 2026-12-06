@@ -1,6 +1,6 @@
 """Shared task schema. Every capability, gate, model adapter and report speaks these types.
 
-Contract (see CLAUDE.md):
+Contract:
   * A TaskSpec is pure data, produced from a seeded RNG. It holds the scene data and the knob levels.
   * The answer is computed from the spec in plain Python BEFORE any image exists. No model writes answers.
   * A Task is a spec that has been rendered and has passed (or failed) the 6 gates.

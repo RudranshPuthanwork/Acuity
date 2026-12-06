@@ -201,9 +201,7 @@ text-only baseline).
 
 **Tools used to build Acuity:** Claude (Opus 5.5) in a claude.ai project, for design, planning and code written
 in cloud sessions; Claude Code with Claude Opus 5.5 (correctness, statistics, real runs, review) and Claude
-Sonnet 5.5 (generators, report polish); the frontend-design skill for the report's design. The prompts used are
-in [`CLAUDE_CODE_PROMPTS.md`](CLAUDE_CODE_PROMPTS.md), and the repo contract every session followed is
-[`CLAUDE.md`](../CLAUDE.md). A person reviewed and ran every step.
+Sonnet 5.5 (generators, report polish); the frontend-design skill for the report's design. A person reviewed and ran every step.
 
 ## 9. Reused components
 - **Playwright + Chromium** (rendering and DOM read-back), **NumPy** (logistic fit), **Pillow** (images and
@@ -230,7 +228,7 @@ in [`CLAUDE_CODE_PROMPTS.md`](CLAUDE_CODE_PROMPTS.md), and the repo contract eve
 ## 11. Engineering
 Python 3.10+, 95 tests, a Dockerfile (default command: the 1-minute offline demo plus `rescore`), GitHub
 Actions CI (regenerate a sample and replay it with no keys) and a Makefile (`ui`, `quick`, `test`, `demo`, `mutate`,
-`rescore`, `reproduce`, `real`, `docker-quick`, `docker-ui`). The repo contract is in `CLAUDE.md`.
+`rescore`, `reproduce`, `real`, `docker-quick`, `docker-ui`).
 
 **The local app (`acuity ui`).** A standard-library HTTP server (`acuity/ui/server.py`, no new dependencies) and a
 plain HTML/CSS/JS front end. It never computes results itself: runs are started as `acuity run` / `acuity rescore`

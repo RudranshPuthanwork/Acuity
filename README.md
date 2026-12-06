@@ -257,5 +257,4 @@ bootstrap confidence interval behind it, and the right-hand column says it in wo
 - `make reproduce` is byte-identical only inside Docker or on the machine that made the run (fonts and Chromium
   differ between operating systems). The real runs were made on Windows; check them anywhere with `make rescore`.
 
-Regenerate the README images from any run with `python scripts/readme_images.py results/<run>`. The build
-playbook used for this project is in [`docs/CLAUDE_CODE_PROMPTS.md`](docs/CLAUDE_CODE_PROMPTS.md).
+Regenerate the README images from any run with `python scripts/readme_images.py results/<run>`.

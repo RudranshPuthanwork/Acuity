@@ -1,4 +1,4 @@
-"""The Capability interface every generator implements. See CLAUDE.md for the full contract."""
+"""The Capability interface every generator implements. See docs/TECHNICAL.md for the design."""
 from __future__ import annotations
 
 import random

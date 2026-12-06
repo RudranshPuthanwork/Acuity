@@ -1,4 +1,4 @@
-"""Capability registry. Add new capabilities here (see CLAUDE.md, "Adding a capability")."""
+"""Capability registry. Add new capabilities here (each needs tests and at least two mutants in acuity/mutation.py)."""
 from acuity.capabilities.arrows import Arrows
 from acuity.capabilities.base import Capability
 from acuity.capabilities.counting import Counting

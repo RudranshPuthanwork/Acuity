@@ -14,7 +14,7 @@ level where each model drops to 50% correct. The output is a *vision prescriptio
 make install
 make test        # unit + integration tests
 make demo        # full pipeline on offline mock models -> results/mock-demo/report/index.html
-make mutate      # inject 12 generator bugs, show each one is caught
+make mutate      # inject 19 generator bugs, show each one is caught
 make reproduce   # replay from cache with no keys; every output file byte-identical
 ```
 Real models (free tier): put `GEMINI_API_KEY` in `.env` (see `.env.example`), then `make real`.
@@ -44,8 +44,9 @@ Docker: `make docker-demo`. Build playbook for the remaining work: [`docs/CLAUDE
 |---|---|---|
 | Precise reading: analog gauge | instrument panels, HMIs, dashboards | divisions, label sparsity, needle gap |
 | Counting under clutter | shelf audits, inventory, inspection | count, overlap, look-alike hue distance, item size |
-| *(in progress)* Connection tracing | flowcharts, pipelines | nodes, crossings, curvature |
-| *(in progress)* Screen grounding | computer-use agents | row density, disabled-vs-enabled, similar labels |
+| Connection tracing: directed diagrams | flowcharts, data pipelines, service maps | boxes, arrow crossings (exact), curvature, arrowhead size |
+| Screen grounding: table lookup | computer-use / browser agents reading admin consoles | rows, look-alike order ids, row guides (zebra, dividers) |
+| Screen grounding: disabled control | agents deciding what they can click | disabled-button opacity, toolbar size, button style mix |
 
 ## Proof links
 | Claim | Evidence |

@@ -32,14 +32,15 @@ Originality & Engineering 15%, Practical Impact & Clarity 15%. Deadline: submit 
 ```
 acuity/schema.py          KnobDef, TaskSpec, Task, GateResult, Trial (shared types)
 acuity/render.py          HTML/SVG -> PNG with headless Chromium + DOM read-back; themes; contrast helpers
-acuity/capabilities/      base.py (interface), gauge.py, counting.py, __init__.py (REGISTRY)
+acuity/capabilities/      base.py (interface), gauge.py, counting.py, arrows.py, screens.py (screen_table,
+                          screen_state), __init__.py (REGISTRY)
 acuity/factory.py         spec -> render -> 6 gates; rejection log; dHash
-acuity/scorer.py          strict JSON answer parsing + tolerance scoring (pinned by tests/test_scorer.py)
+acuity/scorer.py          strict JSON answer parsing + tolerance scoring + choice (label) scoring (pinned by tests/test_scorer.py)
 acuity/models/            base.py (cache, replay, rate limit), providers.py (Google, OpenRouter, Ollama),
                           mock.py (simulated patients with hidden thresholds), __init__.py (registry, ids)
 acuity/staircase.py       1-up/1-down staircase, logistic MLE fit, bootstrap CI
 acuity/runner.py          model x capability x knob staircases; writes tasks/trials/thresholds/gates/frontier
-acuity/mutation.py        12 injected generator bugs; each must be caught by its designed gate
+acuity/mutation.py        19 injected generator bugs; each must be caught by its designed gate
 acuity/report.py          static HTML report (prescriptions, curves, validation, gallery, frontier, variation)
 acuity/cli.py             `acuity run|mutate|report|reproduce|sample|models`
 results/                  committed outputs: mock-demo/, mutation/, real/ (from cached real runs)

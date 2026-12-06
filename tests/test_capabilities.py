@@ -22,7 +22,7 @@ def test_counting_known_answer():
     assert spec.answer == n_targets == cap.knobs()["count"].value(cap.full_levels()["count"])
 
 
-@pytest.mark.parametrize("cname", ["gauge", "counting"])
+@pytest.mark.parametrize("cname", sorted(capabilities.REGISTRY))
 @pytest.mark.parametrize("theme", sorted(THEMES))
 def test_solver_agrees_in_every_theme(renderer, cname, theme):
     cap = capabilities.get(cname)
@@ -31,10 +31,13 @@ def test_solver_agrees_in_every_theme(renderer, cname, theme):
         r = renderer.render(cap.render_body(spec), theme, cap.width, cap.height)
         got = cap.rederive(r.dom, spec.question)
         assert got is not None
-        assert abs(float(got) - float(spec.answer)) <= max(spec.tolerance, 1e-6), (theme, spec.answer, got)
+        if spec.answer_type == "choice":
+            assert got == spec.answer, (theme, spec.answer, got)
+        else:
+            assert abs(float(got) - float(spec.answer)) <= max(spec.tolerance, 1e-6), (theme, spec.answer, got)
 
 
-@pytest.mark.parametrize("cname", ["gauge", "counting"])
+@pytest.mark.parametrize("cname", sorted(capabilities.REGISTRY))
 def test_every_knob_level_can_produce_a_valid_task(renderer, tmp_path, cname):
     cap = capabilities.get(cname)
     fac = Factory(renderer, tmp_path, models.get("mock-small"))
@@ -59,3 +62,36 @@ def test_hand_broken_spec_fails_rederive(renderer, tmp_path):
     t = fac.build(cap, cap.full_levels(), 3, spec=spec)
     assert not t.accepted
     assert [g.gate for g in t.gates if not g.passed] == ["rederive"]
+
+
+def test_arrows_known_answer():
+    cap = capabilities.get("arrows")
+    spec = cap.make_spec(random.Random(1), cap.full_levels(), 1, "light")
+    q = spec.data["query"]
+    dst = next(e["dst"] for e in spec.data["edges"] if e["src"] == q)
+    assert spec.answer == spec.data["nodes"][dst]["label"]
+    assert spec.answer in spec.data["options"] and spec.data["nodes"][q]["label"] not in spec.data["options"]
+    assert all(sum(e["src"] == i for e in spec.data["edges"]) == 1 for i in range(len(spec.data["nodes"])))
+
+
+def test_arrows_crossing_knob_is_exact():
+    cap = capabilities.get("arrows")
+    for lvl in range(cap.knobs()["crossings"].n_levels):
+        want = cap.knobs()["crossings"].value(lvl)
+        spec = cap.make_spec(random.Random(lvl), cap.full_levels("crossings", lvl), lvl, "light")
+        assert spec.data["crossings"] == want
+
+
+def test_screen_table_known_answer():
+    cap = capabilities.get("screen_table")
+    spec = cap.make_spec(random.Random(2), cap.full_levels(), 2, "light")
+    row = spec.data["rows"][spec.data["target"]]
+    assert row["id"] in spec.question and spec.answer == row["amount"]
+
+
+def test_screen_state_exactly_one_disabled():
+    cap = capabilities.get("screen_state")
+    for i in range(5):
+        spec = cap.make_spec(random.Random(i), cap.full_levels(), i, "dark")
+        assert sum(b["disabled"] for b in spec.data["buttons"]) == 1
+        assert spec.answer in spec.data["options"]

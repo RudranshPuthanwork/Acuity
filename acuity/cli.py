@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="generate, validate, evaluate with staircases, report")
     r.add_argument("--seed", type=int, default=2026)
     r.add_argument("--models", default="mock-frontier,mock-small")
-    r.add_argument("--capabilities", default="gauge,counting")
+    r.add_argument("--capabilities", default="gauge,counting,arrows,screen_table,screen_state")
     r.add_argument("--knobs", default=None, help="comma-separated knob names to sweep (default: all)")
     r.add_argument("--trials", type=int, default=30, help="max trials per staircase")
     r.add_argument("--reversals", type=int, default=8)

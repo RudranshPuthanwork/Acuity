@@ -16,9 +16,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 from acuity import capabilities, models
+from acuity.capabilities.arrows import Arrows
 from acuity.capabilities.base import Capability
 from acuity.capabilities.counting import Counting
 from acuity.capabilities.gauge import Gauge
+from acuity.capabilities.screens import ScreenState, ScreenTable
 from acuity.factory import Factory, derive_seed
 from acuity.render import Renderer
 from acuity.schema import TaskSpec
@@ -128,6 +130,59 @@ class C_TargetFullyOccluded(Counting):
         return spec
 
 
+# ---------------- arrows mutants ----------------
+class A_DirectionReversed(Arrows):
+    def render_body(self, spec: TaskSpec) -> str:
+        body = super().render_body(spec)
+
+        def flip(m: re.Match) -> str:
+            n = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", m.group(1))]
+            p0, c1, c2, p3 = n[0:2], n[2:4], n[4:6], n[6:8]
+            return (f'd="M {p3[0]:.2f} {p3[1]:.2f} C {c2[0]:.2f} {c2[1]:.2f} {c1[0]:.2f} {c1[1]:.2f} '
+                    f'{p0[0]:.2f} {p0[1]:.2f}"')
+
+        return re.sub(r'd="(M [^"]+)"(?= fill="none")', flip, body)
+
+
+class A_AnswerIsSource(Arrows):
+    def answer(self, spec: TaskSpec) -> str:
+        return spec.data["nodes"][spec.data["query"]]["label"]
+
+
+class A_TinyArrowheads(Arrows):
+    def make_spec(self, rng: random.Random, levels: dict[str, int], seed: int, theme: str) -> TaskSpec:
+        spec = super().make_spec(rng, levels, seed, theme)
+        spec.data["arrowhead"] = 2
+        return spec
+
+
+# ---------------- screen mutants ----------------
+class T_NeighbourRowAmount(ScreenTable):
+    def answer(self, spec: TaskSpec) -> float:
+        rows, t = spec.data["rows"], spec.data["target"]
+        return rows[(t + 1) % len(rows)]["amount"]
+
+
+class T_TinyFont(ScreenTable):
+    def make_spec(self, rng: random.Random, levels: dict[str, int], seed: int, theme: str) -> TaskSpec:
+        spec = super().make_spec(rng, levels, seed, theme)
+        spec.data["font"] = 7
+        return spec
+
+
+class S_DisabledDrawnEnabled(ScreenState):
+    def make_spec(self, rng: random.Random, levels: dict[str, int], seed: int, theme: str) -> TaskSpec:
+        spec = super().make_spec(rng, levels, seed, theme)
+        for b in spec.data["buttons"]:
+            b["opacity"] = 1.0  # state flag set, but nothing on screen shows it
+        return spec
+
+
+class S_WrongButtonAnswer(ScreenState):
+    def answer(self, spec: TaskSpec) -> str:
+        return next(b["label"] for b in spec.data["buttons"] if not b["disabled"])
+
+
 MUTANTS: list[Mutant] = [
     Mutant("gauge_answer_off_by_one_tick", "gauge", "answer() adds one minor step", "rederive", G_AnswerOffByOne),
     Mutant("gauge_needle_drawn_at_wrong_tick", "gauge", "renderer draws the needle one tick late", "rederive",
@@ -149,6 +204,18 @@ MUTANTS: list[Mutant] = [
            C_HiddenTargetCounted),
     Mutant("counting_lookalike_same_colour", "counting", "look-alikes painted in the target colour",
            "legibility", C_LookalikeSameColour),
+    Mutant("arrows_direction_reversed", "arrows", "renderer draws every arrow backwards", "rederive",
+           A_DirectionReversed),
+    Mutant("arrows_answer_is_source_box", "arrows", "answer() names the source box, not the target", "rederive",
+           A_AnswerIsSource),
+    Mutant("arrows_tiny_arrowheads", "arrows", "arrowheads drawn at 2 px", "legibility", A_TinyArrowheads),
+    Mutant("screen_table_neighbour_row", "screen_table", "answer() reads the amount from the next row",
+           "rederive", T_NeighbourRowAmount),
+    Mutant("screen_table_tiny_font", "screen_table", "table text rendered at 7 px", "legibility", T_TinyFont),
+    Mutant("screen_state_disabled_looks_enabled", "screen_state", "disabled button drawn fully opaque",
+           "rederive", S_DisabledDrawnEnabled),
+    Mutant("screen_state_wrong_button", "screen_state", "answer() names an enabled button", "rederive",
+           S_WrongButtonAnswer),
     Mutant("counting_target_fully_occluded", "counting", "a target is covered by another item", "legibility",
            C_TargetFullyOccluded),
 ]
@@ -161,7 +228,7 @@ def run_mutation(out: Path, n: int = 6, seed: int = 2026, log=print) -> dict[str
     rows = []
     with Renderer() as R:
         controls = {}
-        for cname in ("gauge", "counting"):
+        for cname in sorted({m.capability for m in MUTANTS}):
             fac = Factory(R, out / "mut_tmp", blind)
             cap = capabilities.get(cname)
             acc = sum(fac.build(cap, cap.full_levels(), derive_seed(seed, "control", cname, i)).accepted

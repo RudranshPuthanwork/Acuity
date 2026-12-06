@@ -1,8 +1,11 @@
 {
- "caught": 12,
+ "caught": 19,
  "controls_accept_rate": {
+  "arrows": 0.875,
   "counting": 1.0,
-  "gauge": 1.0
+  "gauge": 1.0,
+  "screen_state": 1.0,
+  "screen_table": 1.0
  },
  "mutants": [
   {
@@ -142,6 +145,95 @@
    "rejected": 8
   },
   {
+   "bug": "renderer draws every arrow backwards",
+   "capability": "arrows",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "legibility": 1,
+    "look_invariant": 6,
+    "rederive": 8
+   },
+   "mutant": "arrows_direction_reversed",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "answer() names the source box, not the target",
+   "capability": "arrows",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "legibility": 1,
+    "rederive": 8
+   },
+   "mutant": "arrows_answer_is_source_box",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "arrowheads drawn at 2 px",
+   "capability": "arrows",
+   "caught": true,
+   "expected_gate": "legibility",
+   "gates_fired": {
+    "legibility": 8
+   },
+   "mutant": "arrows_tiny_arrowheads",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "answer() reads the amount from the next row",
+   "capability": "screen_table",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "screen_table_neighbour_row",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "table text rendered at 7 px",
+   "capability": "screen_table",
+   "caught": true,
+   "expected_gate": "legibility",
+   "gates_fired": {
+    "legibility": 8
+   },
+   "mutant": "screen_table_tiny_font",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "disabled button drawn fully opaque",
+   "capability": "screen_state",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "legibility": 8,
+    "look_invariant": 8,
+    "rederive": 8
+   },
+   "mutant": "screen_state_disabled_looks_enabled",
+   "n": 8,
+   "rejected": 8
+  },
+  {
+   "bug": "answer() names an enabled button",
+   "capability": "screen_state",
+   "caught": true,
+   "expected_gate": "rederive",
+   "gates_fired": {
+    "rederive": 8
+   },
+   "mutant": "screen_state_wrong_button",
+   "n": 8,
+   "rejected": 8
+  },
+  {
    "bug": "a target is covered by another item",
    "capability": "counting",
    "caught": true,
@@ -155,5 +247,5 @@
    "rejected": 8
   }
  ],
- "total": 12
+ "total": 19
 }

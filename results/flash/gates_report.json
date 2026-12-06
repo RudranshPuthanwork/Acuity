@@ -1,0 +1,15 @@
+{
+ "gauge": {
+  "accepted": 18,
+  "candidates": 19,
+  "rejected": 1,
+  "rejected_by_gate": {
+   "legibility": 0,
+   "look_invariant": 0,
+   "needs_image": 1,
+   "not_duplicate": 0,
+   "rederive": 0,
+   "unambiguous": 0
+  }
+ }
+}

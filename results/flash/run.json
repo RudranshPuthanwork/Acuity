@@ -1,0 +1,25 @@
+{
+ "accepted_tasks": 18,
+ "blind_model": "gemini-flash-lite",
+ "cache_hits": {
+  "gemini-flash": 14
+ },
+ "calls_sent": {
+  "gemini-flash": 4
+ },
+ "capabilities": [
+  "gauge"
+ ],
+ "dropped_models": {},
+ "frontier_tasks": 8,
+ "knobs": [
+  "divisions"
+ ],
+ "max_trials": 18,
+ "mock": false,
+ "models": [
+  "gemini-flash"
+ ],
+ "reversals": 8,
+ "seed": 2026
+}

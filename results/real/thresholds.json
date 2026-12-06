@@ -260,5 +260,75 @@
   "threshold_value": null,
   "trials": 20,
   "unit": ""
+ },
+ {
+  "accuracy": 1.0,
+  "capability": "screen_table",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "row_guides",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 0,
+  "slope": 0.25,
+  "status": "never_failed",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": ""
+ },
+ {
+  "accuracy": 0.6,
+  "capability": "screen_state",
+  "ci_level": [
+   3.2,
+   5.15
+  ],
+  "ci_value": [
+   0.736,
+   0.86
+  ],
+  "knob": "disabled_subtlety",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 12,
+  "slope": 1.0,
+  "status": "converged",
+  "threshold_level": 4.05,
+  "threshold_value": 0.803,
+  "trials": 20,
+  "unit": "opacity"
+ },
+ {
+  "accuracy": 0.95,
+  "capability": "screen_state",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "n_buttons",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 1,
+  "slope": 0.25,
+  "status": "max_trials",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": "buttons"
+ },
+ {
+  "accuracy": 0.75,
+  "capability": "screen_state",
+  "ci_level": null,
+  "ci_value": null,
+  "knob": "style_mix",
+  "mock": false,
+  "model": "gemini-flash-lite",
+  "reversals": 7,
+  "slope": 1.0,
+  "status": "max_trials",
+  "threshold_level": null,
+  "threshold_value": null,
+  "trials": 20,
+  "unit": ""
  }
 ]

@@ -39,21 +39,21 @@
   }
  },
  "screen_state": {
-  "accepted": 0,
-  "candidates": 0,
-  "rejected": 0,
+  "accepted": 60,
+  "candidates": 68,
+  "rejected": 8,
   "rejected_by_gate": {
    "legibility": 0,
    "look_invariant": 0,
-   "needs_image": 0,
+   "needs_image": 8,
    "not_duplicate": 0,
    "rederive": 0,
    "unambiguous": 0
   }
  },
  "screen_table": {
-  "accepted": 41,
-  "candidates": 41,
+  "accepted": 60,
+  "candidates": 60,
   "rejected": 0,
   "rejected_by_gate": {
    "legibility": 0,

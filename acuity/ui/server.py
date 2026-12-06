@@ -315,6 +315,135 @@ def sample(body: dict) -> tuple[int, dict]:
     return 200, info
 
 
+# ------------------------------------------------------------------------------------------------ providers
+PROVIDER_INFO = {
+    "google": {"title": "Google AI Studio", "key": "GEMINI_API_KEY", "url": None,
+               "blurb": "Gemini and Gemma. Free key at aistudio.google.com/apikey."},
+    "openai": {"title": "OpenAI or any OpenAI-compatible server", "key": "OPENAI_API_KEY", "url": "ACUITY_OPENAI_BASE_URL",
+               "default_url": "https://api.openai.com/v1",
+               "blurb": "OpenAI, or a server such as vLLM, LM Studio, llama.cpp, Together or Fireworks."},
+    "openrouter": {"title": "OpenRouter", "key": "OPENROUTER_API_KEY", "url": None,
+                   "blurb": "Hundreds of hosted models behind one key, including free vision models."},
+    "ollama": {"title": "Ollama", "key": None, "url": "OLLAMA_HOST", "default_url": "http://localhost:11434",
+               "blurb": "Models running on this computer. No key needed."},
+}
+_VISION_HINTS = ("vl", "vision", "llava", "gpt-4o", "gpt-4.1", "gpt-5", "o3", "o4", "gemma3", "gemma-3", "gemma4",
+                 "moondream", "minicpm-v", "pixtral", "qwen2.5-vl", "qwen3-vl", "llama3.2-vision", "claude")
+
+
+def _looks_vision(name: str) -> bool | None:
+    n = name.lower()
+    return True if any(h in n for h in _VISION_HINTS) else None
+
+
+def _mask(v: str | None) -> str | None:
+    if not v:
+        return None
+    return v if v.startswith("http") else "\u2022" * 6 + v[-4:]
+
+
+def providers_view() -> list[dict]:
+    _load_env()
+    out = []
+    for name, info in PROVIDER_INFO.items():
+        key = os.environ.get(info["key"]) if info["key"] else None
+        url = os.environ.get(info["url"]) if info["url"] else None
+        out.append({"name": name, "title": info["title"], "blurb": info["blurb"], "key_env": info["key"],
+                    "url_env": info["url"], "default_url": info.get("default_url"), "key": _mask(key), "url": url,
+                    "configured": bool(key) or (name == "ollama") or bool(url and name == "openai")})
+    return out
+
+
+def list_provider_models(provider: str, key: str | None, url: str | None, timeout: float = 15) -> list[dict]:
+    """Ask the provider which models this key can use. Raises ValueError with a readable reason."""
+    import requests
+    try:
+        if provider == "google":
+            r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", params={"pageSize": 1000},
+                             headers={"x-goog-api-key": key or ""}, timeout=timeout)
+            if r.status_code in (400, 401, 403):
+                raise ValueError("Google rejected this key. Check it at aistudio.google.com/apikey.")
+            r.raise_for_status()
+            ms = [m for m in r.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+            return [{"id": m["name"].removeprefix("models/"), "label": m.get("displayName") or m["name"],
+                     "vision": True if any(x in m["name"] for x in ("gemini", "gemma")) else None} for m in ms]
+        if provider == "openrouter":
+            k = requests.get("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"},
+                             timeout=timeout)
+            if k.status_code in (401, 403):
+                raise ValueError("OpenRouter rejected this key. Check it at openrouter.ai/settings/keys.")
+            r = requests.get("https://openrouter.ai/api/v1/models", timeout=timeout)
+            r.raise_for_status()
+            out = []
+            for m in r.json().get("data", []):
+                mods = (m.get("architecture") or {}).get("input_modalities") or []
+                if "image" not in mods:
+                    continue
+                free = m["id"].endswith(":free") or str((m.get("pricing") or {}).get("prompt")) in ("0", "0.0")
+                out.append({"id": m["id"], "label": m.get("name") or m["id"], "vision": True, "free": free})
+            return out
+        if provider == "openai":
+            base = (url or PROVIDER_INFO["openai"]["default_url"]).rstrip("/")
+            r = requests.get(base + "/models", headers={"Authorization": f"Bearer {key}"} if key else {},
+                             timeout=timeout)
+            if r.status_code in (401, 403):
+                raise ValueError(f"{base} rejected this key.")
+            r.raise_for_status()
+            return [{"id": m["id"], "label": m["id"], "vision": _looks_vision(m["id"])} for m in r.json().get("data", [])]
+        if provider == "ollama":
+            base = (url or PROVIDER_INFO["ollama"]["default_url"]).rstrip("/")
+            r = requests.get(base + "/api/tags", timeout=timeout)
+            r.raise_for_status()
+            out = []
+            for m in r.json().get("models", []):
+                fam = " ".join((m.get("details") or {}).get("families") or [])
+                vis = True if ("clip" in fam or "mllama" in fam) else _looks_vision(m["name"])
+                out.append({"id": m["name"], "label": m["name"], "vision": vis})
+            return out
+    except requests.ConnectionError as e:
+        raise ValueError(f"Could not reach {provider}: is the address right and the server running?") from e
+    except requests.Timeout as e:
+        raise ValueError(f"{provider} did not answer within {timeout:.0f} seconds.") from e
+    except requests.HTTPError as e:
+        raise ValueError(f"{provider} answered with HTTP {e.response.status_code}.") from e
+    raise ValueError("Unknown provider.")
+
+
+def connect_provider(body: dict) -> tuple[int, dict]:
+    """Test a key (or address) by listing the provider's models; save it to .env only if that works."""
+    name = body.get("provider")
+    if name not in PROVIDER_INFO:
+        return 400, {"error": "Unknown provider."}
+    _load_env()
+    info = PROVIDER_INFO[name]
+    key = (body.get("key") or "").strip() or (os.environ.get(info["key"]) if info["key"] else None)
+    url = (body.get("url") or "").strip() or (os.environ.get(info["url"]) if info["url"] else None)
+    if url and not re.match(r"^https?://", url):
+        return 400, {"error": "The address must start with http:// or https://."}
+    if info["key"] and not key and not (name == "openai" and url):
+        return 400, {"error": "Paste a key first."}
+    try:
+        found = list_provider_models(name, key, url)
+    except ValueError as e:
+        return 200, {"ok": False, "error": str(e), "providers": providers_view()}
+    if body.get("key"):
+        _save_key(info["key"], key or "")
+    if body.get("url") and info["url"]:
+        _save_key(info["url"], url or "")
+    found.sort(key=lambda m: (m.get("vision") is not True, not m.get("free", False), m["id"]))
+    return 200, {"ok": True, "provider": name, "models": found, "providers": providers_view()}
+
+
+def forget_provider(body: dict) -> tuple[int, dict]:
+    name = body.get("provider")
+    if name not in PROVIDER_INFO:
+        return 400, {"error": "Unknown provider."}
+    for env in (PROVIDER_INFO[name]["key"], PROVIDER_INFO[name]["url"]):
+        if env:
+            _save_key(env, "")
+    return 200, {"providers": providers_view()}
+
+
 # ------------------------------------------------------------------------------------------------ http
 class Handler(BaseHTTPRequestHandler):
     server_version = "Acuity"
@@ -371,6 +500,8 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             data = run_tasks(m.group(1), q) if m.group(2) else run_detail(m.group(1))
             return self._json(200 if data is not None else 404, data or {"error": "No such run."})
+        if path == "/api/providers":
+            return self._json(200, providers_view())
         if path == "/api/jobs":
             return self._json(200, [j.view(len(j.events)) for j in sorted(JOBS.values(), key=lambda j: -j.started)])
         m = re.fullmatch(r"/api/jobs/(\w+)", path)
@@ -390,6 +521,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, JOBS[m.group(1)].view(10**9))
         if path == "/api/sample":
             return self._json(*sample(body))
+        if path == "/api/providers/connect":
+            return self._json(*connect_provider(body))
+        if path == "/api/providers/forget":
+            return self._json(*forget_provider(body))
         if path == "/api/keys":
             for k, v in body.items():
                 if k in KEYS and isinstance(v, str):

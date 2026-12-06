@@ -74,3 +74,36 @@ def test_job_input_is_checked(base):
 def test_cross_origin_posts_are_refused(base):
     code, _ = _post(base + "/api/keys", {"GEMINI_API_KEY": "x"}, origin="https://evil.example")
     assert code == 403
+
+
+class _Resp:
+    def __init__(self, code, data):
+        self.status_code, self._d = code, data
+
+    def json(self):
+        return self._d
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import requests
+            raise requests.HTTPError(response=self)
+
+
+def test_connect_lists_models_and_saves_only_a_working_key(monkeypatch, tmp_path):
+    import requests
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    good = {"models": [{"name": "models/gemini-3.8-flash", "displayName": "Gemini Flash",
+                        "supportedGenerationMethods": ["generateContent"]},
+                       {"name": "models/text-embedding-9", "supportedGenerationMethods": ["embedContent"]}]}
+    monkeypatch.setattr(requests, "get", lambda url, **kw: _Resp(400, {}) if kw["headers"]["x-goog-api-key"] == "bad"
+                        else _Resp(200, good))
+    code, r = server.connect_provider({"provider": "google", "key": "bad"})
+    assert code == 200 and not r["ok"] and not (tmp_path / ".env").exists()
+    code, r = server.connect_provider({"provider": "google", "key": "good-key-1234"})
+    assert r["ok"] and [m["id"] for m in r["models"]] == ["gemini-3.8-flash"]
+    assert "GEMINI_API_KEY=good-key-1234" in (tmp_path / ".env").read_text()
+    view = next(p for p in r["providers"] if p["name"] == "google")
+    assert view["key"].endswith("1234") and "good-key" not in view["key"]
+    server.forget_provider({"provider": "google"})
+    assert "GEMINI_API_KEY" not in (tmp_path / ".env").read_text()

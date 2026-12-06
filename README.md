@@ -20,14 +20,19 @@ make install && acuity ui        # or: make ui. Opens http://127.0.0.1:8765
 make docker-ui                   # the same app inside the pinned Docker image, at http://127.0.0.1:8765
 ```
 A local web app on top of the same pipeline, so nothing it shows can disagree with the CLI:
-- **Overview**: one click runs the offline demo, sets up a run, or rescores the real run with no key.
-- **New run**: pick models (built-in or any `provider:model`), capabilities and knobs; see how many calls it costs.
+- **Overview**: the real run's breaking points at a glance, recent runs, and one click for the offline demo or a
+  no-key rescore.
+- **Models and keys**: paste a key for Google AI Studio, OpenAI (or any OpenAI-compatible server), OpenRouter or
+  Ollama; Acuity tests it by loading the provider's model list, saves it to `.env` only if it works, and you tick
+  the models to evaluate.
+- **New evaluation**: pick models, capabilities and knobs; see how many API calls it costs.
 - **Live**: every staircase draws as it runs, next to the task the model was just shown and whether it got it right.
 - **Runs and Compare**: every run on this machine; tick two to compare models knob by knob on paired tasks.
 - **Run pages**: prescriptions with confidence intervals and findings; every task with its six gate results and
   the model's answer, its named mistake, the frontier set, and the full static report.
 - **Explorer**: turn any knob level by level and see the exact image, question and code-computed answer.
-- **Settings**: save keys to `.env` (git-ignored) and see which models are ready.
+
+![The Overview screen: where Gemini Flash-Lite stops seeing, knob by knob](docs/img/app-home.png)
 
 ![The Live screen: one staircase per model and knob drawing as it runs, next to the current task](docs/img/app-live.png)
 
@@ -68,7 +73,7 @@ make install     # the package, test deps and Playwright's Chromium
 make ui          # the local app: runs, live progress, reports, explorer
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 88 unit and integration tests
+make test        # 89 unit and integration tests
 make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical

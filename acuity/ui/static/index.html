@@ -3,30 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Acuity</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2314232E' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2314232E'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171717'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
-<div class="shell">
-  <aside class="rail">
-    <a class="mark" href="#/"><span class="ring" aria-hidden="true"></span>Acuity</a>
-    <nav aria-label="Main">
-      <a href="#/" data-nav="home">Overview</a>
-      <a href="#/new" data-nav="new">New run</a>
-      <a href="#/live" data-nav="live">Live <span class="pulse" id="livedot" hidden></span></a>
-      <a href="#/runs" data-nav="runs">Runs</a>
-      <a href="#/explore" data-nav="explore">Explorer</a>
-      <a href="#/settings" data-nav="settings">Settings</a>
-    </nav>
-    <p class="railnote">Local app. Your keys stay in <code>.env</code> on this machine.</p>
-  </aside>
-  <main id="view" tabindex="-1"></main>
-</div>
-<dialog id="zoom" aria-label="Task"><button class="x" data-close aria-label="Close">Close</button><div id="zoombody"></div></dialog>
+<header class="top">
+  <div class="topbar">
+    <a class="brand" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="3"/><circle cx="16" cy="16" r="2.5" fill="#fff"/></svg>Acuity</a>
+    <span class="crumb" id="crumb"></span>
+    <div class="topright"><a class="runpill" id="runpill" href="#/live" hidden><span class="pulse"></span><span id="runpilltext">Run in progress</span></a>
+      <a class="btn sm primary" href="#/new">New evaluation</a></div>
+  </div>
+  <nav class="tabsnav" aria-label="Main">
+    <a href="#/" data-nav="home">Overview</a>
+    <a href="#/new" data-nav="new">New evaluation</a>
+    <a href="#/live" data-nav="live">Live</a>
+    <a href="#/runs" data-nav="runs">Runs</a>
+    <a href="#/explore" data-nav="explore">Explorer</a>
+    <a href="#/models" data-nav="models">Models and keys</a>
+  </nav>
+</header>
+<main id="view" tabindex="-1"></main>
+<dialog id="zoom" aria-label="Task"><div class="dlghead"><b id="zoomtitle">Task</b><button class="btn sm" data-close>Close</button></div><div id="zoombody"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
 </body>

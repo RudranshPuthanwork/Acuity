@@ -92,9 +92,11 @@ check results without a key:  acuity rescore --out results/real""")
     tr.add_argument("--json", action="store_true", help="print one JSON object (used by the app)")
 
     ui = sub.add_parser("ui", help="open the Acuity app in your browser (runs, live progress, reports, tasks)")
-    ui.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 inside Docker")
-    ui.add_argument("--port", type=int, default=8765)
+    ui.add_argument("--host", default=None, help="default 127.0.0.1; use 0.0.0.0 inside Docker")
+    ui.add_argument("--port", type=int, default=None, help="default 8765")
     ui.add_argument("--no-browser", action="store_true")
+    ui.add_argument("--public", action="store_true",
+                    help="host the app for anyone: mock models only, no keys, no code; listens on 0.0.0.0:$PORT")
     mo = sub.add_parser("models", help="list models and check keys / ids")
     mo.add_argument("--check", action="store_true")
 
@@ -165,7 +167,9 @@ check results without a key:  acuity rescore --out results/real""")
     elif a.cmd == "ui":
         from acuity.ui.server import serve
 
-        serve(a.host, a.port, open_browser=not a.no_browser)
+        port = a.port or (int(os.environ.get("PORT") or 8765) if a.public else 8765)
+        serve(a.host or ("0.0.0.0" if a.public else "127.0.0.1"), port,
+              open_browser=not (a.no_browser or a.public), public=a.public)
     elif a.cmd == "models":
         from acuity import models
 

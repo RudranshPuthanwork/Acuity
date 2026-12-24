@@ -3,6 +3,10 @@
 Standard library only. Long work (runs, rescore) runs as an `acuity` subprocess, one at a time, and streams
 machine-readable progress ("@@{json}" lines, see runner.py) that the page polls. Everything the page shows is read
 from the same files the CLI writes under results/, so the GUI and the CLI never disagree.
+
+`acuity ui --public` is for hosting the app on the open internet. Plugging in a model means running a Python file or
+calling an address the visitor names, and keys are written to .env, so public mode refuses all of that: visitors can
+read the runs, use the explorer, rescore a committed run and evaluate the offline mock models.
 """
 from __future__ import annotations
 
@@ -33,6 +37,13 @@ RESULTS = ROOT / "results"
 PROTECTED = {"real", "flash", "mock-demo", "pilot", "mutation", "logs"}  # committed evidence: never overwritten
 KEYS = ["GEMINI_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ACUITY_OPENAI_BASE_URL", "OLLAMA_HOST",
         "ACUITY_LOCAL_BASE_URL"]
+PUBLIC = False  # set by serve(public=True)
+PUBLIC_RUN = "visitor-run"  # visitors do not choose the name, because every later visitor sees it
+PUBLIC_MAX_TRIALS = 20
+PUBLIC_JOB_SECONDS = 15 * 60
+PUBLIC_POSTS = re.compile(r"/api/(jobs|jobs/\w+/stop|sample)")
+MAX_BODY = 1 << 20
+RENDER_LOCK = threading.Lock()  # the explorer opens a Chromium per request: one at a time
 IN_DOCKER = Path("/.dockerenv").exists()
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 SPEC_FIELDS = {f.name for f in dataclasses.fields(TaskSpec)}
@@ -97,6 +108,10 @@ class Job:
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                      encoding="utf-8", errors="replace")
         threading.Thread(target=self._pump, daemon=True).start()
+        if PUBLIC:
+            timer = threading.Timer(PUBLIC_JOB_SECONDS, self.stop)
+            timer.daemon = True
+            timer.start()
 
     def _pump(self) -> None:
         assert self.proc.stdout
@@ -132,6 +147,19 @@ def _running() -> Job | None:
     return next((j for j in JOBS.values() if j.status in ("running", "stopping")), None)
 
 
+def _public_job(body: dict) -> str | None:
+    """Limit a visitor's job to offline work on this server. Returns the reason if it is refused."""
+    if body.get("kind") == "rescore" and body.get("run") not in PROTECTED:
+        return "The public demo can rescore only the committed runs."
+    if body.get("kind") == "run":
+        mocks = {n for n in models.MODELS if models.is_mock(n)}
+        if not set(body.get("models") or []) <= mocks:
+            return "The public demo runs mock models only. Install Acuity to test a real model."
+        body["name"] = PUBLIC_RUN
+        body["trials"] = min(PUBLIC_MAX_TRIALS, int(body.get("trials", PUBLIC_MAX_TRIALS)))
+    return None
+
+
 def start_job(body: dict) -> tuple[int, dict]:
     with JOB_LOCK:
         busy = _running()
@@ -139,6 +167,12 @@ def start_job(body: dict) -> tuple[int, dict]:
             return 409, {"error": f"'{busy.label}' is still running. Wait for it to finish or stop it first; "
                                   "one run at a time keeps the browser renderer within memory."}
         kind = body.get("kind")
+        if PUBLIC:
+            refused = _public_job(body)
+            if refused:
+                return 403, {"error": refused}
+            for old in sorted(JOBS, key=lambda i: JOBS[i].started)[:-10]:
+                del JOBS[old]
         if kind == "quick":
             args = ["run", "--seed", "2026", "--models", "mock-frontier,mock-small", "--capabilities",
                     "gauge,screen_state", "--trials", "14", "--out", "results/quick"]
@@ -183,6 +217,8 @@ def meta() -> dict:
     _load_env()
     ms = []
     for n in models.MODELS:
+        if PUBLIC and not models.is_mock(n):
+            continue
         m = models.get(n)
         ms.append({"name": n, "provider": m.provider, "id": m.model_id, "ready": m.available(),
                    "needs": models.key_hint(n), "mock": models.is_mock(n)})
@@ -194,8 +230,8 @@ def meta() -> dict:
              "label": report.KNOB_LABEL.get((n, k)) or d.description[:1].upper() + d.description[1:], "values": d.values, "unit": d.unit, "base": d.base_level}
             for k, d in c.knobs().items()]})
     return {"models": ms, "capabilities": caps, "providers": list(models.PROVIDERS),
-            "keys": {k: bool(os.environ.get(k)) for k in KEYS}, "protected": sorted(PROTECTED),
-            "root": str(ROOT)}
+            "keys": {} if PUBLIC else {k: bool(os.environ.get(k)) for k in KEYS}, "protected": sorted(PROTECTED),
+            "root": "" if PUBLIC else str(ROOT), "public": PUBLIC}
 
 
 def list_runs() -> list[dict]:
@@ -305,7 +341,7 @@ def sample(body: dict) -> tuple[int, dict]:
     level = int(body.get("level", 0))
     seed = int(body.get("seed", 1))
     theme = body.get("theme", "light")
-    with tempfile.TemporaryDirectory() as tmp:
+    with RENDER_LOCK, tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "s.png"
         r = subprocess.run([sys.executable, "-m", "acuity.cli", "sample", "--capability", cap, "--level", str(level),
                             "--seed", str(seed), "--theme", theme, "--png", str(png)] + (["--knob", knob] if knob else []),
@@ -349,6 +385,8 @@ def _mask(v: str | None) -> str | None:
 
 
 def providers_view() -> list[dict]:
+    if PUBLIC:
+        return []
     _load_env()
     out = []
     for name, info in PROVIDER_INFO.items():
@@ -490,6 +528,7 @@ def try_model(body: dict) -> tuple[int, dict]:
 # ------------------------------------------------------------------------------------------------ http
 class Handler(BaseHTTPRequestHandler):
     server_version = "Acuity"
+    timeout = 60  # drop a connection that stops sending
 
     def log_message(self, fmt: str, *args: Any) -> None:  # quiet console
         pass
@@ -516,10 +555,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
+        if not 0 <= n <= MAX_BODY:
+            self.close_connection = True
+            return {}
         try:
-            return json.loads(self.rfile.read(n) or b"{}")
+            body = json.loads(self.rfile.read(n) or b"{}")
         except json.JSONDecodeError:
             return {}
+        return body if isinstance(body, dict) else {}
 
     def _same_origin(self) -> bool:
         """Refuse writes from other sites (a page elsewhere posting to localhost)."""
@@ -555,7 +598,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if not self._same_origin():
             return self._json(403, {"error": "cross-origin request refused"})
-        path, body = urlparse(self.path).path, self._body()
+        path = urlparse(self.path).path
+        if PUBLIC and not PUBLIC_POSTS.fullmatch(path):
+            return self._json(403, {"error": "Not available in the public demo. Install Acuity to use this."})
+        body = self._body()
         if path == "/api/jobs":
             return self._json(*start_job(body))
         m = re.fullmatch(r"/api/jobs/(\w+)/stop", path)
@@ -578,7 +624,10 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
 
-def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
+def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
+          public: bool = False) -> None:
+    global PUBLIC
+    PUBLIC = public
     _load_env()
     httpd = ThreadingHTTPServer((host, port), Handler)
     url = f"http://{'localhost' if host in ('127.0.0.1', '0.0.0.0') else host}:{port}"

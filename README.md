@@ -53,7 +53,7 @@ Inside Docker, a model server on your computer is at `http://host.docker.interna
 | 1 | `acuity try --model python:examples/my_model.py` | one gauge task: `answer: 3.0 -> WRONG` (the template model answers 0) |
 | 2 | `acuity rescore --out results/real` | `340/340` on four checks, `thresholds match 17/17`, `RESCORED: every check passed` |
 | 3 | `make quick` (or the `acuity run` line it wraps in the `Makefile`) | a mock run in about a minute, report at `results/quick/report/index.html` |
-| 4 | `make test` | 95 tests pass |
+| 4 | `make test` | 97 tests pass |
 | 5 | `make mutate` | `19/19 mutants caught` in about a minute and a half |
 
 **Plug in a model.** In the app: **Models and keys**. On the command line, name it with `--models`:
@@ -130,6 +130,20 @@ A local web app on top of the same pipeline, so nothing it shows can disagree wi
 
 ![The Live screen: one staircase per model and knob drawing as it runs, next to the current task](docs/img/app-live.png)
 
+## Put a live demo online
+`acuity ui --public` hosts the app for anyone to open. Visitors can read the committed runs, use the explorer, rescore a
+run and evaluate the offline mock models, one job at a time. Plugging in models and saving keys are refused by the
+server, because they would run a visitor's code or store a key on it. It listens on `0.0.0.0:$PORT`. Do not host plain
+`acuity ui` on a public address.
+
+It fits in 512 MB of memory. On [Railway](https://railway.com) (free plan, no card):
+1. **New Project > Deploy from GitHub repo**, and pick this repo. Railway builds the `Dockerfile`.
+2. In the service's **Settings > Deploy**, set **Custom Start Command** to `acuity ui --public`, and redeploy.
+3. In **Settings > Networking**, press **Generate Domain**.
+
+Add no API keys. A free service sleeps when idle, so the first visit takes a little longer, and visitors' runs are
+cleared whenever it restarts.
+
 ## What we found on real models
 Gemini 3.5 Flash-Lite on all 17 knobs, 20 trials each, every answer cached and re-checkable with no key
 ([`results/real/`](results/real); full table in [`docs/TECHNICAL.md`](docs/TECHNICAL.md#7-findings-model-strengths-and-weaknesses)):
@@ -167,7 +181,7 @@ make install     # the package, test deps and Playwright's Chromium
 make ui          # the local app: runs, live progress, reports, explorer
 make quick       # 2 capabilities on offline mock models in about a minute -> results/quick/report/index.html
 make demo        # all 5 capabilities, 17 knobs -> results/mock-demo/report/index.html
-make test        # 95 unit and integration tests
+make test        # 97 unit and integration tests
 make rescore     # re-check the committed real run: answer keys, images, cached replies, scores, fits
 make mutate      # plant 19 generator bugs and show each one is caught by its gate
 make reproduce   # replay a run from the cache with no key; every output file must be byte-identical

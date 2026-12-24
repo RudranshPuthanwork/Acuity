@@ -5,6 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const view = $("#view");
+const REPO = "https://github.com/RudranshPuthanwork/Acuity";
 let META = null, POLL = null;
 
 async function api(path, body) {
@@ -30,7 +31,8 @@ function picked() { try { return JSON.parse(localStorage.getItem(PICK_KEY) || "[
 function setPicked(list) { try { localStorage.setItem(PICK_KEY, JSON.stringify(list)); } catch { /* private mode: picks last for this page only */ } }
 
 // ------------------------------------------------------------------------------------------- router
-const routes = { "": home, new: newRun, live, runs, compare, run, explore, models: modelsPage, settings: modelsPage };
+const routes = { "": home, new: newRun, live, runs, compare, run, explore, models: modelsRoute, settings: modelsRoute };
+function modelsRoute(section) { return META.public ? publicModels() : modelsPage(section); }
 async function route() {
   clearInterval(POLL); POLL = null;
   if ($("#zoom").open) $("#zoom").close();
@@ -42,11 +44,19 @@ async function route() {
   route.ready = true;
   window.scrollTo(0, 0);
   try {
-    if (!META) META = await api("/api/meta");
+    if (!META) { META = await api("/api/meta"); if (META.public) publicMode(); }
     await (routes[name] || home)(...rest);
   } catch (e) { view.innerHTML = phead("Something went wrong", "") + `<div class="card cbody err">${esc(e.message)}</div>`; }
 }
 window.addEventListener("hashchange", route);
+
+// `acuity ui --public`: the server refuses anything that would run a visitor's code or store a key, so hide those controls.
+function publicMode() {
+  $('.tabsnav [data-nav="models"]').remove();
+  $("#demobar").innerHTML = `<b>Live demo.</b> New evaluations here use offline mock models. To test your own model, <a href="${REPO}#setup" target="_blank" rel="noopener">install Acuity</a>.`;
+  $("#demobar").hidden = false;
+}
+const publicModels = () => { view.innerHTML = phead("Models and keys", "") + `<div class="card empty"><b>Not part of the live demo</b>Plugging in a model runs code or stores a key, so it works only on your own machine.<br><a class="btn primary" href="${REPO}#setup" target="_blank" rel="noopener">Install Acuity</a></div>`; };
 
 // ------------------------------------------------------------------------------------------- overview
 async function home() {
@@ -55,7 +65,11 @@ async function home() {
   const d = ref ? await api(`/api/runs/${ref.name}`) : null;
   const connected = provs.filter((p) => p.key || (p.name === "openai" && p.url));
   const own = rs.filter((r) => !META.protected.includes(r.name));
-  const steps = [
+  const steps = META.public ? [
+    { done: false, t: "Watch a staircase find the limit", p: "Two simulated models with hidden thresholds. Each knob gets harder after a right answer and easier after a wrong one.", a: '<button class="btn sm" id="go-quick2">Run demo</button>' },
+    { done: false, t: "Turn a knob yourself", p: "See the exact image and question a model gets at each level.", a: '<a class="btn sm" href="#/explore">Explore</a>' },
+    { done: false, t: "Test your own model", p: "Install Acuity, then plug in a Python file, local weights, an HTTP endpoint or a hosted API.", a: `<a class="btn sm" href="${REPO}#setup" target="_blank" rel="noopener">Install</a>` },
+  ] : [
     { done: connected.length > 0 || picked().length > 0, t: "Plug in your model", p: "A Python file with predict(image, question), local weights, an HTTP endpoint, Ollama or LM Studio, or a hosted API. Test it on one sample task first.", a: '<a class="btn sm" href="#/models/own">Plug in</a>' },
     { done: picked().length > 0 || connected.length > 0, t: "Choose models and difficulty knobs", p: "Pick from the provider's model list, then choose which capabilities and knobs to sweep.", a: '<a class="btn sm" href="#/new">Set up</a>' },
     { done: own.length > 0, t: "Watch the staircases and read the results", p: "Each knob gets harder after a right answer and easier after a wrong one, until it settles at the 50% point.", a: '<button class="btn sm" id="go-quick2">Try with mock models</button>' },
@@ -75,7 +89,7 @@ async function home() {
       <section class="card"><div class="chead"><div><h2>Recent runs</h2><p>Every run saved under <code>results/</code> on this machine.</p></div><a class="btn sm" href="#/runs">All runs</a></div>${runTable(rs.slice(0, 5))}</section>
     </div>
     <div class="stack">
-      <section class="card"><div class="chead"><div><h2>Evaluate your own model</h2><p>Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine, before you deploy it.</p></div></div>
+      <section class="card"><div class="chead"><div><h2>${META.public ? "Try it" : "Evaluate your own model"}</h2><p>${META.public ? "Everything here runs live on the demo server." : "Built or fine-tuned a vision model? Find the exact difficulty at which it stops seeing, on your own machine, before you deploy it."}</p></div></div>
         <ol class="steps">${steps.map((s, i) => `<li class="${s.done ? "done" : ""}"><span class="num">${s.done ? "&#10003;" : i + 1}</span><div><b>${s.t}</b><p>${s.p}</p></div>${s.a}</li>`).join("")}</ol></section>
       ${ref ? `<section class="card"><div class="chead"><div><h2>Check these results yourself</h2><p>Recompute every answer key, image hash, cached reply, score and fit of run ${esc(ref.name)}. No key needed.</p></div></div>
         <div class="cbody row"><button class="btn" id="go-rescore">Rescore ${esc(ref.name)}</button>${d.rescore ? (d.rescore.ok ? '<span class="badge ok">Last rescore passed</span>' : '<span class="badge bad">Last rescore failed</span>') : '<span class="badge plain">Not rescored on this machine yet</span>'}</div></section>` : ""}
@@ -115,27 +129,27 @@ function bindRunRows() { $$("tr.click").forEach((tr) => tr.addEventListener("cli
 async function newRun() {
   const provs = await api("/api/providers");
   const builtins = META.models;
-  const picks = picked();
+  const picks = META.public ? [] : picked();
   const anyReal = builtins.some((m) => m.ready && !m.mock) || picks.length;
   const modelRow = (val, name, sub, ready, extra = "", checked = false) => `<label class="opt ${ready ? "" : "off"}"><input type="checkbox" name="model" value="${esc(val)}" ${ready ? "" : "disabled"} ${checked ? "checked" : ""}>
     <span class="main"><b>${esc(name)}</b><span class="small">${sub}</span></span><span class="side">${extra}</span></label>`;
   view.innerHTML = phead("New evaluation", "Each knob is swept on its own with an adaptive staircase. Every reply is cached, so a stopped run resumes where it left off.") +
   `<form id="f" novalidate>
-  <section class="card"><div class="chead"><div><h2>Models</h2><p>Models need a connected provider. Mock models are offline simulators with hidden thresholds, for trying the app.</p></div><div class="row"><a class="btn sm" href="#/models/own">Add your own model</a><a class="btn sm" href="#/models/local">Use a local model</a><a class="btn sm" href="#/models">Load models from a provider</a></div></div>
+  <section class="card"><div class="chead"><div><h2>Models</h2><p>${META.public ? "" : "Models need a connected provider. "}Mock models are offline simulators with hidden thresholds, for trying the app.</p></div>${META.public ? "" : '<div class="row"><a class="btn sm" href="#/models/own">Add your own model</a><a class="btn sm" href="#/models/local">Use a local model</a><a class="btn sm" href="#/models">Load models from a provider</a></div>'}</div>
     ${picks.length ? `<div class="sectionlabel" style="margin:12px 16px 4px">Your models</div>${picks.map((p) => { const pv = provs.find((x) => x.name === p.provider); const ok = OWN[p.provider] || (pv && (pv.key || pv.local || (p.provider === "openai" && pv.url)));
       return modelRow(`${p.provider}:${p.id}`, p.label || p.id, `${esc(pv ? pv.title : p.provider)} <span class="mono">${esc(p.id)}</span>${ok ? "" : ", key missing"}`, ok, `<button type="button" class="link small" data-unpick="${esc(p.provider + ":" + p.id)}">Remove</button>`, ok); }).join("")}` : ""}
     <div class="sectionlabel" style="margin:12px 16px 4px">Built in</div>
     ${builtins.map((m) => modelRow(m.name, m.name, `${esc(m.provider)} <span class="mono">${esc(m.id)}</span>${m.ready ? "" : `, needs ${esc(m.needs)}`}`, m.ready, m.mock ? '<span class="badge mock">Mock</span>' : m.ready ? '<span class="badge ok">Ready</span>' : '<span class="badge plain">Not connected</span>', m.mock && !anyReal)).join("")}
-    <div class="cbody" style="border-top:1px solid var(--border)"><div class="field" style="max-width:560px"><label for="extra">Any other model</label><input type="text" id="extra" placeholder="openai:gpt-5-mini, ollama:llava:13b" autocomplete="off"><p class="help">As provider:model id, comma-separated. Providers: ${META.providers.map((p) => `<code>${p}</code>`).join(" ")}</p></div></div>
+    <div class="cbody" style="border-top:1px solid var(--border)" ${META.public ? "hidden" : ""}><div class="field" style="max-width:560px"><label for="extra">Any other model</label><input type="text" id="extra" placeholder="openai:gpt-5-mini, ollama:llava:13b" autocomplete="off"><p class="help">As provider:model id, comma-separated. Providers: ${META.providers.map((p) => `<code>${p}</code>`).join(" ")}</p></div></div>
   </section>
   <section class="card"><div class="chead"><div><h2>Capabilities and difficulty knobs</h2><p>Untick a knob to skip it. Each knob is one staircase per model.</p></div><div class="row"><button type="button" class="btn sm" id="all">Select all</button><button type="button" class="btn sm" id="none">Clear</button></div></div>
-    <div class="capgrid">${META.capabilities.map((c) => `<div class="cap"><label class="capt"><input type="checkbox" name="cap" value="${c.name}" checked><span>${esc(c.title)}<span class="small">${esc(c.real_world)}</span></span></label>
+    <div class="capgrid">${META.capabilities.map((c, i) => `<div class="cap"><label class="capt"><input type="checkbox" name="cap" value="${c.name}" ${!META.public || i === 0 ? "checked" : ""}><span>${esc(c.title)}<span class="small">${esc(c.real_world)}</span></span></label>
       <div class="chips">${c.knobs.map((k) => `<label class="chip" title="${esc(k.values[0])} to ${esc(k.values[k.values.length - 1])} ${esc(k.unit || "")}"><input type="checkbox" name="knob" data-cap="${c.name}" value="${k.name}" checked>${esc(k.label)}</label>`).join("")}</div></div>`).join("")}</div>
   </section>
   <section class="card"><div class="chead"><div><h2>Run settings</h2></div></div><div class="cbody grid g3">
-    <div class="field"><label for="trials">Trials per knob</label><input type="number" id="trials" min="6" max="60" value="20"><p class="help">Up to this many answers per staircase. 20 is enough for a fit.</p></div>
+    <div class="field"><label for="trials">Trials per knob</label><input type="number" id="trials" min="6" max="${META.public ? 20 : 60}" value="${META.public ? 10 : 20}"><p class="help">Up to this many answers per staircase. 20 is enough for a fit.</p></div>
     <div class="field"><label for="seed">Seed</label><input type="number" id="seed" value="2026"><p class="help">Same seed, same tasks: models compared on one seed see identical images.</p></div>
-    <div class="field"><label for="name">Run name</label><input type="text" id="name" value="run-${new Date().toISOString().slice(5, 16).replace(/[-:T]/g, "")}" autocomplete="off"><p class="help">Saved to <code>results/&lt;name&gt;</code>.</p></div>
+    <div class="field" ${META.public ? "hidden" : ""}><label for="name">Run name</label><input type="text" id="name" value="run-${new Date().toISOString().slice(5, 16).replace(/[-:T]/g, "")}" autocomplete="off"><p class="help">Saved to <code>results/&lt;name&gt;</code>.</p></div>
   </div></section>
   <div class="submitbar"><p id="est"></p><div class="row"><span class="err" id="ferr" role="alert"></span><button class="btn primary" type="submit">Start evaluation</button></div></div></form>`;
   const f = $("#f");
@@ -307,6 +321,7 @@ async function run(name, tab = "summary") {
     <div class="actions"><button class="btn" id="rs">Rescore with no key</button>${d.report ? `<a class="btn" href="${d.report}" target="_blank" rel="noopener">Open report</a>` : ""}</div></div>
   <nav class="subtabs" aria-label="Run sections">${tabs.map(([k, l]) => `<a href="#/run/${esc(name)}/${k}" ${k === tab ? 'aria-current="page"' : ""}>${l}</a>`).join("")}</nav><div id="tab"></div>`;
   $("#rs").onclick = () => startJob({ kind: "rescore", run: name });
+  $("#rs").hidden = META.public && !META.protected.includes(name);
   const el = $("#tab");
   if (tab === "summary") runSummary(el, d, models);
   else if (tab === "tasks" || tab === "frontier") await runTasks(el, name, tab === "frontier");

@@ -282,3 +282,5 @@ pre.snippet{margin:0;padding:12px 14px;background:var(--sunken);border:1px solid
 .tryres img{width:100%;border:1px solid var(--border);border-radius:var(--rs);background:var(--sunken)}
 @media (max-width:700px){.tryres{grid-template-columns:1fr}}
 section.card{scroll-margin-top:120px}
+
+.demobar{padding:8px 24px;border-top:1px solid var(--border);background:var(--accent-bg);color:var(--text);font-size:13.5px}
